@@ -1,0 +1,47 @@
+{
+  "filieres": ["ASTRE", "IPS"],
+
+  "questions": {
+    "Q2":  { "intitule": "Quelle sont tes matières préférées ?",                         "reperes": ["matieres preferees"] },
+    "Q8":  { "intitule": "Quel est ton langage de programmation préféré ?",               "reperes": ["langage de programmation"] },
+    "Q16": { "intitule": "Que penses-tu de cette interface ?",                            "reperes": ["cette interface"] },
+    "Q17": { "intitule": "Sujets d'actualité qui t'intéressent :",                        "reperes": ["sujets d"] },
+    "Q18": { "intitule": "Quel est l'OS que tu utilises le plus ?",                       "reperes": ["os que tu utilises"] },
+    "Q19": { "intitule": "Quelle(s) entreprise(s) t'intéresse(nt) pour travailler après l'école ?", "reperes": ["travailler apres"] }
+  },
+
+  "hypotheses": [
+    { "id": "H1", "filiere": "ASTRE", "coeff": 5, "question": "Q2",
+      "libelle": "Préfère la Physique ou l'Électronique",
+      "valeurs": ["Physique", "Electronique"] },
+
+    { "id": "H2", "filiere": "ASTRE", "coeff": 4, "question": "Q18",
+      "libelle": "OS principal Ubuntu ou autre Linux",
+      "valeurs": ["Ubuntu", "Debian", "Fedora", "Arch", "Manjaro", "Mint"],
+      "contient": ["linux"] },
+
+    { "id": "H3", "filiere": "ASTRE", "coeff": 3, "question": "Q17",
+      "libelle": "S'intéresse à l'Espace, la Cybersécurité ou les Robots",
+      "valeurs": ["Espace", "Cybersecurite", "Robots", "Robotique"] },
+
+    { "id": "H4", "filiere": "ASTRE", "coeff": 4, "question": "Q8",
+      "libelle": "Langage préféré : C, Rust ou Assembleur",
+      "valeurs": ["C", "Rust", "Assembleur", "ASM"] },
+
+    { "id": "H5", "filiere": "ASTRE", "coeff": 2, "question": "Q16",
+      "libelle": "L'interface « fait l'affaire »",
+      "valeurs": ["Ça fait l'affaire"] },
+
+    { "id": "H6", "filiere": "IPS", "coeff": 5, "question": "Q8",
+      "libelle": "Langage préféré : Java ou Web",
+      "valeurs": ["Java", "Web"] },
+
+    { "id": "H7", "filiere": "IPS", "coeff": 4, "question": "Q19",
+      "libelle": "Vise SopraSteria, Covéa, VINCI, SII ou Meta/Google/Apple",
+      "valeurs": ["SopraSteria", "Sopra Steria", "Covea", "VINCI", "SII", "Meta / Google / Apple", "Meta", "Google", "Apple"] },
+
+    { "id": "H8", "filiere": "IPS", "coeff": 5, "question": "Q17",
+      "libelle": "S'intéresse aux Jeux vidéo ou à la Réalité virtuelle",
+      "valeurs": ["Jeux video", "Realite virtuelle"] }
+  ]
+}

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Étape 2 - Modèle de données commun.
+  Quelle que soit la source (CSV, JSON...), les réponses utiles aux hypothèses
+  sont restructurées dans ce format unique avant d'être traitées par le moteur.
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified">
+
+  <xs:element name="corpus">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="individu" type="IndividuType" minOccurs="0" maxOccurs="unbounded"/>
+      </xs:sequence>
+      <xs:attribute name="source" type="xs:string" use="required"/>
+      <xs:attribute name="date" type="xs:dateTime" use="required"/>
+    </xs:complexType>
+    <xs:unique name="idUnique">
+      <xs:selector xpath="individu"/>
+      <xs:field xpath="@id"/>
+    </xs:unique>
+  </xs:element>
+
+  <xs:complexType name="IndividuType">
+    <xs:sequence>
+      <xs:element name="reponse" type="ReponseType" minOccurs="0" maxOccurs="unbounded"/>
+    </xs:sequence>
+    <xs:attribute name="id" type="xs:ID" use="required"/>
+  </xs:complexType>
+
+  <!-- Une réponse peut contenir plusieurs valeurs (choix multiples). -->
+  <xs:complexType name="ReponseType">
+    <xs:sequence>
+      <xs:element name="valeur" type="xs:string" minOccurs="0" maxOccurs="unbounded"/>
+    </xs:sequence>
+    <xs:attribute name="question" use="required">
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:pattern value="Q[0-9]+"/>
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:attribute>
+  </xs:complexType>
+
+</xs:schema>
