@@ -1,21 +1,26 @@
 """Chaîne de traitement complète : python main.py <fichier_reponses.csv> [-o dossier_sortie]
+                                   [--interactif [--port 8000]]
 
   1. Corpus         : lecture de la source (CSV, JSON, Excel)
   2. Modèle         : restructuration en XML commun + validation XSD
   3. Moteur         : application des hypothèses -> scores ASTRE / IPS
   4. Indicateurs    : prédiction, fiabilité, statistiques (JSON + CSV)
-  5. Visualisation  : diagramme en bâtons (PNG) + tableau de bord (HTML)
+  5. Visualisation  : diagramme en bâtons (PNG) + tableau de scores (CSV + PNG)
+                      + tableau de bord (HTML)
+
+--interactif : ouvre ensuite une vue dans le navigateur pour faire varier les D.I,
+comparer deux versions et enregistrer de nouveaux PNG (voir src/interactif.py).
 """
 import argparse
 import sys
 from pathlib import Path
 
-from src import corpus, indicateurs, modele, moteur, visualisation
+from src import corpus, indicateurs, interactif, modele, moteur, visualisation
 
 RACINE = Path(__file__).resolve().parent
 
 
-def executer(source: Path, sortie: Path, config: Path) -> dict:
+def executer(source: Path, sortie: Path, config: Path) -> tuple[dict, dict]:
     sortie.mkdir(parents=True, exist_ok=True)
     filieres, questions, hypotheses = moteur.charger_config(config)
 
@@ -37,16 +42,15 @@ def executer(source: Path, sortie: Path, config: Path) -> dict:
     ind = indicateurs.calculer(resultats, filieres, hypotheses)
     indicateurs.exporter(ind, sortie)
 
-    print("5. Visualisation  : graphique et tableau de bord")
-    png = sortie / "visualisation.png"
-    visualisation.tracer(ind, png)
-    visualisation.tableau_de_bord(ind, png, sortie / "tableau_de_bord.html")
+    print("5. Visualisation  : graphique, tableau de scores et tableau de bord")
+    chemins = visualisation.generer_sorties(ind, sortie)
+    visualisation.tableau_de_bord(ind, chemins["visualisation"], sortie / "tableau_de_bord.html")
 
     rep = ind["repartition"]
     print(f"\nRésultat : ASTRE {rep['ASTRE']['effectif']} | IPS {rep['IPS']['effectif']} | "
           f"égalité {rep['Égalité']['effectif']} | indéterminé {rep['Indéterminé']['effectif']}")
     print(f"Fichiers produits dans : {sortie}")
-    return ind
+    return ind, individus
 
 
 if __name__ == "__main__":
@@ -56,5 +60,12 @@ if __name__ == "__main__":
     p.add_argument("source", type=Path, help="fichier de réponses (CSV, JSON ou Excel)")
     p.add_argument("-o", "--sortie", type=Path, default=RACINE / "output")
     p.add_argument("-c", "--config", type=Path, default=RACINE / "config" / "hypotheses.json")
+    p.add_argument("-i", "--interactif", action="store_true",
+                   help="ouvrir la vue interactive (variation des D.I, comparaison A/B)")
+    p.add_argument("--port", type=int, default=8000, help="port de la vue interactive")
     args = p.parse_args()
-    executer(args.source, args.sortie, args.config)
+    _, individus = executer(args.source, args.sortie, args.config)
+    if args.interactif:
+        filieres, _, hypotheses = moteur.charger_config(args.config)
+        interactif.lancer(interactif.Session(individus, filieres, hypotheses, args.sortie,
+                                             args.source.name), args.port)

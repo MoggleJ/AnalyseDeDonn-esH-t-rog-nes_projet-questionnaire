@@ -2,13 +2,43 @@
 
 Prédit, pour chaque répondant au questionnaire, s'il choisira **ASTRE** ou **IPS**, avec un pourcentage de fiabilité, en suivant la chaîne de traitement des données hétérogènes.
 
+> **Le plus simple pour explorer les résultats : `--interactif`**
+>
+> ```bash
+> python main.py reponses.csv --interactif
+> ```
+>
+> Le navigateur s'ouvre sur le graphique. Vous pouvez faire varier le D.I de chaque hypothèse avec des curseurs et voir les prédictions changer en direct. Vous pouvez aussi comparer deux réglages côte à côte et enregistrer les versions qui vous intéressent (PNG et tableau de scores).
+
 ## Utilisation
 
 ```bash
 pip install -r requirements.txt
-python main.py chemin/vers/reponses.csv          # résultats dans output/
+
+python main.py reponses.csv --interactif         # ★ chaîne complète + vue interactive (recommandé)
+python main.py reponses.csv -i --port 8080       # idem, sur un autre port
+python main.py chemin/vers/reponses.csv          # chaîne seule, résultats dans output/
 python main.py reponses.csv -o resultats/        # autre dossier de sortie
 ```
+
+## Vue interactive : `--interactif` (ou `-i`)
+
+Après avoir exécuté la chaîne et écrit les fichiers dans `output/`, `--interactif` lance un petit serveur local (`http://127.0.0.1:8000`, `--port` pour en changer) et ouvre le navigateur. Appuyez sur Ctrl+C pour l'arrêter.
+
+**Utilisation typique** : réglez les curseurs, comparez avec la référence A, cliquez sur « Figer B comme référence A », recommencez, puis enregistrez les versions retenues.
+
+- **Curseurs D.I** : un par hypothèse. La **version B** (en cours) est recalculée et redessinée en direct, avec le même moteur et la même fonction de tracé que la chaîne normale. La somme de chaque filière s'affiche ; « Ramener à 100 % » la rééchelonne en gardant les proportions.
+- **Version A** (référence) : au départ ce sont les D.I de la config. « Figer B comme référence A » fige la version en cours pour la comparer à la suivante. Les deux graphiques sont côte à côte, et les écarts (effectifs, fiabilité) s'affichent sur B.
+- **Changements** : la liste des individus dont la prédiction diffère entre A et B.
+- **Tableau de scores** : les points gagnés par chaque individu pour chaque hypothèse, pour A ou pour B.
+- **Enregistrer PNG + tableau** : écrit la version dans `output/versions/<date>_<nom>/` : `visualisation.png`, `tableau_scores.csv`, `tableau_scores.png`, `indicateurs.json`, `predictions.csv` et `di.json` (les D.I utilisés).
+
+La config `config/hypotheses.json` n'est jamais modifiée par la vue interactive.
+
+## Tableau de scores
+
+Il est produit avec **chaque** PNG (chaîne normale et versions enregistrées) : `tableau_scores.csv` (Excel) et `tableau_scores.png`. Il est aussi inclus dans le tableau de bord HTML.
+Une ligne par individu, une colonne par hypothèse : la valeur est le D.I gagné si l'hypothèse est vérifiée, `·` / 0 sinon. Les points sont **signés comme le graphique** : négatifs vers ASTRE (en bas), positifs vers IPS (en haut). Le **bilan** est la somme des points : s'il est négatif, l'individu penche vers ASTRE.
 
 Formats d'entrée acceptés : CSV (séparateur détecté automatiquement), JSON, Excel.
 Pour tester sans vraies données : `python tools/generer_exemple.py 20`, puis `python main.py data/exemple_reponses.csv`.
@@ -21,7 +51,8 @@ Pour tester sans vraies données : `python tools/generer_exemple.py 20`, puis `p
 | 2. Modèle de données | `src/modele.py` + `schema/questionnaire.xsd` | Repère les colonnes des questions utiles (Q2, Q8, Q16, Q17, Q18, Q19), découpe les réponses multiples, restructure en XML commun et valide contre le XSD | `output/corpus.xml` |
 | 3. Moteur | `src/moteur.py` | Applique les hypothèses de `config/hypotheses.json` | scores ASTRE / IPS |
 | 4. Indicateurs | `src/indicateurs.py` | Prédiction, fiabilité, statistiques | `output/indicateurs.json`, `output/predictions.csv` |
-| 5. Visualisation | `src/visualisation.py` | Diagramme en bâtons divergent + tableau de bord | `output/visualisation.png`, `output/tableau_de_bord.html` |
+| 5. Visualisation | `src/visualisation.py` | Diagramme en bâtons divergent + tableau de scores + tableau de bord | `output/visualisation.png`, `output/tableau_scores.csv`, `output/tableau_scores.png`, `output/tableau_de_bord.html` |
+| (option) Vue interactive | `src/interactif.py` + `src/interactif.html` | Variation des D.I, comparaison A/B, enregistrement de versions | `output/versions/…` |
 
 ## Méthode de calcul
 

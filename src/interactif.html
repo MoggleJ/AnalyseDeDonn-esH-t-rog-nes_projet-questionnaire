@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prédiction ASTRE / IPS : vue interactive</title>
+<style>
+  :root {
+    --fond: #f6f6f4; --carte: #fff; --bord: #e4e4e0; --encre: #1f1f1f; --gris: #6b6b6b;
+    --astre: #ec4647; --astre-clair: #fde4e4; --astre-fonce: #a32020;
+    --ips: #257de0; --ips-clair: #deebfb; --ips-fonce: #14508f;
+    --alerte: #b26a00; --alerte-clair: #fff3dc;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+         background: var(--fond); color: var(--encre); }
+  header { padding: 18px 20px 6px; }
+  h1 { font-size: 1.35rem; margin: 0; }
+  h2 { font-size: 1rem; margin: 0 0 10px; }
+  .sous { color: var(--gris); margin: 2px 0 0; }
+  .mise-en-page { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 16px;
+                  padding: 12px 20px 40px; align-items: start; }
+  @media (max-width: 1000px) { .mise-en-page { grid-template-columns: 1fr; } }
+  .carte { background: var(--carte); border: 1px solid var(--bord); border-radius: 10px; padding: 14px 16px; }
+  aside.carte { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; }
+  @media (max-width: 1000px) { aside.carte { position: static; max-height: none; } }
+
+  /* Curseurs */
+  .groupe { margin-bottom: 18px; }
+  .groupe-tete { display: flex; align-items: center; justify-content: space-between; gap: 8px;
+                 border-bottom: 2px solid currentColor; padding-bottom: 4px; margin-bottom: 8px; }
+  .groupe-tete.ASTRE { color: var(--astre-fonce); } .groupe-tete.IPS { color: var(--ips-fonce); }
+  .groupe-tete strong { font-size: .95rem; }
+  .somme { font-size: .8rem; font-variant-numeric: tabular-nums; padding: 1px 6px; border-radius: 4px; }
+  .somme.hors { background: var(--alerte-clair); color: var(--alerte); }
+  .hyp { margin-bottom: 10px; }
+  .hyp-tete { display: flex; justify-content: space-between; gap: 8px; font-size: .82rem; }
+  .hyp-tete span:first-child { color: var(--encre); }
+  .hyp-tete .a { color: var(--gris); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .hyp-ligne { display: flex; align-items: center; gap: 8px; }
+  .hyp-ligne input[type=range] { flex: 1; min-width: 0; }
+  .ASTRE input[type=range] { accent-color: var(--astre); } .IPS input[type=range] { accent-color: var(--ips); }
+  .hyp-ligne input[type=number] { width: 66px; font: inherit; padding: 2px 4px; text-align: right;
+                                  border: 1px solid var(--bord); border-radius: 4px; }
+  .hyp.modifiee .hyp-tete span:first-child { font-weight: 600; }
+  button { font: inherit; border: 1px solid var(--bord); background: #fff; border-radius: 6px;
+           padding: 5px 10px; cursor: pointer; color: var(--encre); }
+  button:hover { background: #f0f0ee; }
+  button.principal { background: var(--encre); color: #fff; border-color: var(--encre); }
+  button.principal:hover { background: #3a3a3a; }
+  button.petit { font-size: .75rem; padding: 2px 7px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .aide { color: var(--gris); font-size: .8rem; margin: 10px 0 0; }
+
+  /* Versions */
+  .versions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  @media (max-width: 1400px) { .versions { grid-template-columns: 1fr; } }
+  .version-tete { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .pastille { display: inline-block; font-weight: 700; border-radius: 4px; padding: 0 7px; margin-right: 6px;
+              background: var(--encre); color: #fff; }
+  .version.B .pastille { background: #6d4bd1; }
+  .di-resume { font-size: .78rem; color: var(--gris); margin: 4px 0 8px; font-variant-numeric: tabular-nums; }
+  .di-resume b { color: var(--encre); }
+  .image { position: relative; overflow-x: auto; border: 1px solid var(--bord); border-radius: 6px; background: #fff; }
+  .image img { display: block; width: 100%; min-width: 520px; }
+  .image.calcul::after { content: "calcul…"; position: absolute; top: 8px; right: 10px; font-size: .75rem;
+                         color: var(--gris); background: #fffd; padding: 1px 6px; border-radius: 4px; }
+  .tuiles { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+  .tuile { flex: 1 1 90px; border: 1px solid var(--bord); border-radius: 6px; padding: 6px 9px; }
+  .tuile span { display: block; font-size: .72rem; color: var(--gris); }
+  .tuile strong { font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+  .tuile em { font-style: normal; font-size: .75rem; margin-left: 4px; }
+  .hausse { color: #1d7a3e; } .baisse { color: var(--astre-fonce); }
+  .enregistrer { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .enregistrer input { flex: 1 1 140px; font: inherit; padding: 4px 8px; border: 1px solid var(--bord); border-radius: 6px; }
+  .statut { font-size: .78rem; color: var(--gris); margin-top: 6px; word-break: break-all; }
+  .statut.ok { color: #1d7a3e; } .statut.ko { color: var(--astre-fonce); }
+
+  /* Changements + tableau */
+  .bloc { margin-top: 16px; }
+  .changements { display: flex; flex-wrap: wrap; gap: 6px; }
+  .changement { border: 1px solid var(--bord); border-radius: 6px; padding: 3px 8px; font-size: .82rem; }
+  .vide { color: var(--gris); }
+  .onglets { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; align-items: center; }
+  .onglets button[aria-pressed=true] { background: var(--encre); color: #fff; border-color: var(--encre); }
+  .defile { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: .85rem; font-variant-numeric: tabular-nums; }
+  th, td { padding: 5px 8px; border-bottom: 1px solid #eee; text-align: center; white-space: nowrap; }
+  th { color: var(--gris); font-weight: 600; vertical-align: bottom; position: sticky; top: 0; background: #fff; }
+  th small { display: block; font-weight: 400; }
+  th.ASTRE { color: var(--astre-fonce); } th.IPS { color: var(--ips-fonce); }
+  td:first-child, th:first-child { text-align: left; }
+  td.astre { background: var(--astre-clair); color: var(--astre-fonce); }
+  td.ips { background: var(--ips-clair); color: var(--ips-fonce); }
+  td.nul { color: #c4c4c4; }
+  td.score { color: var(--gris); }
+  tr.change td:first-child { box-shadow: inset 3px 0 0 #6d4bd1; font-weight: 600; }
+  td.pred-ASTRE { color: var(--astre-fonce); font-weight: 600; }
+  td.pred-IPS { color: var(--ips-fonce); font-weight: 600; }
+  .legende { font-size: .8rem; color: var(--gris); margin: 0 0 8px; }
+  .erreur { background: var(--alerte-clair); color: var(--alerte); padding: 8px 12px; border-radius: 6px; margin: 0 20px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Prédiction ASTRE / IPS : vue interactive</h1>
+  <p class="sous" id="sous-titre">Chargement…</p>
+</header>
+<div id="erreur" class="erreur" hidden></div>
+
+<div class="mise-en-page">
+  <aside class="carte">
+    <h2>Degrés d'importance (D.I)</h2>
+    <div id="curseurs"></div>
+    <div class="actions">
+      <button id="btn-figer" class="principal" title="La version B en cours devient la version A de référence">Figer B comme référence A</button>
+      <button id="btn-reinit" title="Revenir aux D.I calculés depuis config/hypotheses.json">Réinitialiser</button>
+      <button id="btn-depuis-a" title="Recharger les D.I de la version A dans les curseurs">Reprendre A</button>
+    </div>
+    <p class="aide">Chaque D.I est le nombre de points qu'une hypothèse vérifiée ajoute au score de sa filière.
+      Avec la config d'origine, la somme d'une filière vaut 100 %. « Ramener à 100 % » rééchelonne la filière en gardant les proportions.</p>
+  </aside>
+
+  <main>
+    <div class="versions">
+      <section class="carte version A" id="version-A"></section>
+      <section class="carte version B" id="version-B"></section>
+    </div>
+
+    <section class="carte bloc">
+      <h2>Changements de prédiction entre A et B</h2>
+      <div id="changements" class="changements"></div>
+    </section>
+
+    <section class="carte bloc">
+      <h2>Tableau de scores : points gagnés par hypothèse</h2>
+      <div class="onglets" role="group" aria-label="Version affichée">
+        <button data-version="B" aria-pressed="true">Version B (en cours)</button>
+        <button data-version="A" aria-pressed="false">Version A (référence)</button>
+      </div>
+      <p class="legende">− = points vers ASTRE, + = points vers IPS, · = hypothèse non vérifiée. Bilan = somme des points (négatif : penche ASTRE).
+        Les lignes marquées d'un trait violet changent de prédiction entre A et B.</p>
+      <div class="defile"><table id="tableau"></table></div>
+    </section>
+  </main>
+</div>
+
+<script>
+"use strict";
+const etat = {
+  meta: null,          // /api/etat
+  defaut: {},          // D.I de la config, en %
+  courant: {},         // D.I des curseurs (version B), en %
+  A: null, B: null,    // { di, resultat }
+  vueTableau: "B",
+  requete: 0,
+  minuteur: null,
+};
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = v => (Math.round(v * 10) / 10).toLocaleString("fr-FR", {maximumFractionDigits: 1});
+const fmtPoints = v => v === 0 ? "·" : (v > 0 ? "+" : "−") + fmt(Math.abs(v));
+const etiquette = l => l.prediction === "Indéterminé" ? "?" : l.prediction === "Égalité" ? "50/50"
+                       : `${Math.round(l.fiabilite)}% ${l.prediction}`;
+
+async function api(chemin, corps) {
+  const rep = await fetch(chemin, corps === undefined ? {} :
+    {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(corps)});
+  const json = await rep.json();
+  if (!rep.ok || json.erreur) throw new Error(json.erreur || rep.statusText);
+  return json;
+}
+function erreur(msg) { const e = $("#erreur"); e.textContent = msg || ""; e.hidden = !msg; }
+
+/* ---------- Curseurs ---------- */
+function construireCurseurs() {
+  const conteneur = $("#curseurs");
+  conteneur.innerHTML = "";
+  for (const f of etat.meta.filieres) {
+    const g = document.createElement("div");
+    g.className = `groupe ${f}`;
+    g.innerHTML = `<div class="groupe-tete ${f}"><strong>${esc(f)}</strong>
+        <span class="somme" data-somme="${esc(f)}"></span>
+        <button class="petit" data-normaliser="${esc(f)}">Ramener à 100 %</button></div>`;
+    for (const h of etat.meta.hypotheses.filter(h => h.filiere === f)) {
+      const d = document.createElement("div");
+      d.className = "hyp";
+      d.dataset.id = h.id;
+      d.innerHTML = `<div class="hyp-tete"><span><b>${esc(h.id)}</b> ${esc(h.libelle)}</span>
+          <span class="a" data-a="${esc(h.id)}"></span></div>
+        <div class="hyp-ligne">
+          <input type="range" min="0" max="100" step="0.1" aria-label="D.I ${esc(h.id)}">
+          <input type="number" min="0" max="100" step="0.1" aria-label="D.I ${esc(h.id)} en %"> %
+        </div>`;
+      const [curseur, nombre] = d.querySelectorAll("input");
+      curseur.addEventListener("input", () => modifier(h.id, curseur.value));
+      nombre.addEventListener("change", () => modifier(h.id, nombre.value));
+      g.appendChild(d);
+    }
+    conteneur.appendChild(g);
+  }
+  conteneur.querySelectorAll("[data-normaliser]").forEach(b =>
+    b.addEventListener("click", () => normaliser(b.dataset.normaliser)));
+}
+
+function afficherCurseurs() {
+  for (const h of etat.meta.hypotheses) {
+    const d = $(`.hyp[data-id="${h.id}"]`);
+    const v = etat.courant[h.id];
+    const [curseur, nombre] = d.querySelectorAll("input");
+    if (document.activeElement !== nombre) nombre.value = Math.round(v * 10) / 10;
+    curseur.value = v;
+    const ref = etat.A ? etat.A.di[h.id] : etat.defaut[h.id];
+    d.classList.toggle("modifiee", Math.abs(v - ref) > 1e-9);
+    $(`[data-a="${h.id}"]`).textContent = etat.A ? `A : ${fmt(etat.A.di[h.id])} %` : "";
+  }
+  for (const f of etat.meta.filieres) {
+    const s = sommeFiliere(etat.courant, f);
+    const el = $(`[data-somme="${f}"]`);
+    el.textContent = `Σ ${fmt(s)} %`;
+    el.classList.toggle("hors", Math.abs(s - 100) > 0.05);
+  }
+}
+
+const sommeFiliere = (di, f) => etat.meta.hypotheses.filter(h => h.filiere === f)
+                                   .reduce((s, h) => s + Number(di[h.id]), 0);
+
+function modifier(id, valeur) {
+  const v = Math.min(100, Math.max(0, Number(valeur) || 0));
+  etat.courant[id] = v;
+  afficherCurseurs();
+  planifier();
+}
+
+function normaliser(f) {
+  const s = sommeFiliere(etat.courant, f);
+  const hyps = etat.meta.hypotheses.filter(h => h.filiere === f);
+  for (const h of hyps) etat.courant[h.id] = s > 0 ? etat.courant[h.id] * 100 / s : 100 / hyps.length;
+  afficherCurseurs();
+  planifier(0);
+}
+
+/* ---------- Calcul ---------- */
+function planifier(delai = 180) {
+  clearTimeout(etat.minuteur);
+  $("#version-B .image")?.classList.add("calcul");
+  etat.minuteur = setTimeout(calculerB, delai);
+}
+
+async function calculerB() {
+  const numero = ++etat.requete;
+  const di = {...etat.courant};
+  try {
+    const resultat = await api("/api/calculer", {di});
+    if (numero !== etat.requete) return; // une réponse plus récente arrive
+    etat.B = {di, resultat};
+    erreur("");
+    rendre();
+  } catch (e) { erreur("Calcul impossible : " + e.message); }
+}
+
+/* ---------- Rendu ---------- */
+function resumeDi(di) {
+  return etat.meta.filieres.map(f =>
+    `<b>${esc(f)}</b> ` + etat.meta.hypotheses.filter(h => h.filiere === f)
+      .map(h => `${esc(h.id)} ${fmt(di[h.id])}`).join(" · ")).join("<br>");
+}
+
+function tuiles(v, autre) {
+  const r = v.resultat.repartition;
+  const delta = (cle, champ) => {
+    if (!autre) return "";
+    const d = v.resultat[champ] !== undefined
+      ? (v.resultat[champ] ?? 0) - (autre.resultat[champ] ?? 0)
+      : r[cle].effectif - autre.resultat.repartition[cle].effectif;
+    if (Math.abs(d) < 1e-9) return "";
+    return `<em class="${d > 0 ? "hausse" : "baisse"}">${d > 0 ? "+" : "−"}${fmt(Math.abs(d))}</em>`;
+  };
+  const fiab = v.resultat.fiabilite_moyenne;
+  return `<div class="tuiles">
+    <div class="tuile"><span>Prédits ASTRE</span><strong>${r.ASTRE.effectif}</strong>${delta("ASTRE")}</div>
+    <div class="tuile"><span>Prédits IPS</span><strong>${r.IPS.effectif}</strong>${delta("IPS")}</div>
+    <div class="tuile"><span>Égalité</span><strong>${r["Égalité"].effectif}</strong>${delta("Égalité")}</div>
+    <div class="tuile"><span>Indéterminé</span><strong>${r["Indéterminé"].effectif}</strong>${delta("Indéterminé")}</div>
+    <div class="tuile"><span>Fiabilité moy.</span><strong>${fiab == null ? "—" : fmt(fiab) + " %"}</strong>${delta(null, "fiabilite_moyenne")}</div>
+  </div>`;
+}
+
+function rendreVersion(nom) {
+  const v = etat[nom], autre = nom === "B" ? etat.A : null;
+  const el = $(`#version-${nom}`);
+  if (!v) { el.innerHTML = ""; return; }
+  const titre = nom === "A" ? "Référence (figée)" : "En cours (curseurs)";
+  const champNom = el.querySelector("input")?.value ?? (nom === "A" ? "reference" : "variante");
+  const statut = el.querySelector(".statut")?.outerHTML ?? `<div class="statut"></div>`;
+  el.innerHTML = `
+    <div class="version-tete"><h2><span class="pastille">${nom}</span>${titre}</h2></div>
+    <div class="di-resume">${resumeDi(v.di)}</div>
+    <div class="image"><img alt="Diagramme en bâtons divergent, version ${nom}" src="data:image/png;base64,${v.resultat.png}"></div>
+    ${tuiles(v, autre)}
+    <div class="enregistrer">
+      <input type="text" value="${esc(champNom)}" aria-label="Nom de la version ${nom}">
+      <button class="principal">Enregistrer PNG + tableau</button>
+    </div>${statut}`;
+  el.querySelector("button").addEventListener("click", () => enregistrer(nom));
+}
+
+function rendreChangements() {
+  const el = $("#changements");
+  if (!etat.A || !etat.B) { el.innerHTML = ""; return; }
+  const predA = new Map(etat.A.resultat.tableau.map(l => [l.id, l]));
+  const liste = etat.B.resultat.tableau.filter(l => predA.get(l.id)?.prediction !== l.prediction);
+  el.innerHTML = liste.length
+    ? liste.map(l => `<span class="changement"><b>${esc(l.id)}</b> : ${esc(etiquette(predA.get(l.id)))} → ${esc(etiquette(l))}</span>`).join("")
+    : `<span class="vide">Aucun individu ne change de prédiction.</span>`;
+}
+
+function cellule(v, classeVide = "nul") {
+  const c = v < 0 ? "astre" : v > 0 ? "ips" : classeVide;
+  return `<td class="${c}">${fmtPoints(v)}</td>`;
+}
+
+function rendreTableau() {
+  const v = etat[etat.vueTableau];
+  const t = $("#tableau");
+  if (!v) { t.innerHTML = ""; return; }
+  const hyps = v.resultat.hypotheses;
+  const fil = etat.meta.filieres;
+  const autre = etat.vueTableau === "B" ? etat.A : etat.B;
+  const predAutre = autre ? new Map(autre.resultat.tableau.map(l => [l.id, l])) : new Map();
+  const nomAutre = etat.vueTableau === "B" ? "A" : "B";
+  let html = `<thead><tr><th>Individu</th>` +
+    hyps.map(h => `<th class="${esc(h.filiere)}" title="${esc(h.libelle)}">${esc(h.id)}<small>${esc(h.filiere)} ${fmt(h.di)} %</small></th>`).join("") +
+    fil.map(f => `<th>Score<small>${esc(f)}</small></th>`).join("") +
+    `<th>Bilan</th><th>Prédiction<small>${etat.vueTableau}</small></th>` +
+    (autre ? `<th>Prédiction<small>${nomAutre}</small></th>` : "") + `</tr></thead><tbody>`;
+  for (const l of v.resultat.tableau) {
+    const o = predAutre.get(l.id);
+    const change = o && o.prediction !== l.prediction;
+    html += `<tr class="${change ? "change" : ""}"><td>${esc(l.id)}</td>` +
+      hyps.map(h => cellule(l.points[h.id])).join("") +
+      fil.map(f => `<td class="score">${fmt(l["score_" + f])} %</td>`).join("") +
+      cellule(l.bilan, "") +
+      `<td class="pred-${esc(l.prediction)}">${esc(etiquette(l))}</td>` +
+      (autre ? `<td class="pred-${esc(o?.prediction ?? "")}">${o ? esc(etiquette(o)) : ""}</td>` : "") + `</tr>`;
+  }
+  t.innerHTML = html + "</tbody>";
+}
+
+function rendre() {
+  afficherCurseurs();
+  rendreVersion("A");
+  rendreVersion("B");
+  rendreChangements();
+  rendreTableau();
+}
+
+/* ---------- Actions ---------- */
+async function enregistrer(nom) {
+  const el = $(`#version-${nom}`);
+  const statut = el.querySelector(".statut");
+  statut.className = "statut"; statut.textContent = "Enregistrement…";
+  try {
+    const r = await api("/api/enregistrer", {di: etat[nom].di, nom: el.querySelector("input").value});
+    statut.className = "statut ok";
+    statut.textContent = `Enregistré dans ${r.dossier} (${r.fichiers.join(", ")})`;
+  } catch (e) {
+    statut.className = "statut ko"; statut.textContent = "Échec : " + e.message;
+  }
+}
+
+$("#btn-figer").addEventListener("click", () => {
+  if (!etat.B) return;
+  etat.A = {di: {...etat.B.di}, resultat: etat.B.resultat};
+  $("#version-A .statut")?.remove();
+  rendre();
+});
+$("#btn-reinit").addEventListener("click", () => { etat.courant = {...etat.defaut}; afficherCurseurs(); planifier(0); });
+$("#btn-depuis-a").addEventListener("click", () => {
+  if (!etat.A) return;
+  etat.courant = {...etat.A.di}; afficherCurseurs(); planifier(0);
+});
+document.querySelectorAll(".onglets button").forEach(b => b.addEventListener("click", () => {
+  etat.vueTableau = b.dataset.version;
+  document.querySelectorAll(".onglets button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  rendreTableau();
+}));
+
+/* ---------- Démarrage ---------- */
+(async () => {
+  try {
+    etat.meta = await api("/api/etat");
+    $("#sous-titre").textContent = `${etat.meta.source} · ${etat.meta.effectif} individus · ` +
+      `faites varier les D.I : la version B se recalcule en direct, la version A sert de référence.`;
+    for (const h of etat.meta.hypotheses) etat.defaut[h.id] = h.di;
+    etat.courant = {...etat.defaut};
+    construireCurseurs();
+    afficherCurseurs();
+    await calculerB();
+    etat.A = {di: {...etat.B.di}, resultat: etat.B.resultat};  // au départ A = config d'origine
+    rendre();
+  } catch (e) { erreur("Impossible de joindre le serveur : " + e.message); }
+})();
+</script>
+</body>
+</html>

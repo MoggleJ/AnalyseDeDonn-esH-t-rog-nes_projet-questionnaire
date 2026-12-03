@@ -2,8 +2,8 @@ from pathlib import Path
 
 import pytest
 
-from src.indicateurs import EGALITE, INDETERMINE, predire
-from src.moteur import charger_config, scorer
+from src.indicateurs import EGALITE, INDETERMINE, calculer, predire, tableau_scores
+from src.moteur import avec_di, charger_config, scorer
 from src.texte import decouper_valeurs
 
 CONFIG = Path(__file__).resolve().parent.parent / "config" / "hypotheses.json"
@@ -68,3 +68,35 @@ def test_scores_et_prediction(config):
 def test_cas_limites():
     assert predire({"ASTRE": 0, "IPS": 0}) == (INDETERMINE, 0.0)
     assert predire({"ASTRE": 0.3, "IPS": 0.3})[0] == EGALITE
+
+
+def test_avec_di_modifie_les_scores_sans_toucher_a_la_config(config):
+    filieres, _, hyp = config
+    individus = {"I1": {"Q2": ["Physique"], "Q8": ["Java"]}}  # H1 (ASTRE) et H6 (IPS)
+    modifiees = avec_di(hyp, {"H1": 0.9, "H6": 0.1})
+    r = scorer(individus, filieres, modifiees)[0]
+    assert r["scores"] == pytest.approx({"ASTRE": 0.9, "IPS": 0.1})
+    assert next(h for h in hyp if h.id == "H1").di == pytest.approx(5 / 18)  # original intact
+
+
+def test_tableau_scores_points_signes(config):
+    filieres, _, hyp = config
+    individus = {"I1": {"Q2": ["Physique"], "Q8": ["Java"]}, "I2": {}}
+    ind = calculer(scorer(individus, filieres, hyp), filieres, hyp)
+    l1, l2 = tableau_scores(ind)
+    assert l1["points"]["H1"] == pytest.approx(-27.8)   # ASTRE : vers le bas
+    assert l1["points"]["H6"] == pytest.approx(35.7)    # IPS : vers le haut
+    assert l1["points"]["H2"] == 0.0
+    assert l1["bilan"] == pytest.approx(35.7 - 27.8, abs=0.1)
+    assert all(v == 0.0 for v in l2["points"].values())
+    assert l2["prediction"] == INDETERMINE
+
+
+def test_sorties_png_et_tableau(config, tmp_path):
+    from src.visualisation import generer_sorties
+    filieres, _, hyp = config
+    ind = calculer(scorer({"I1": {"Q2": ["Physique"]}}, filieres, hyp), filieres, hyp)
+    chemins = generer_sorties(ind, tmp_path)
+    for p in chemins.values():
+        assert p.exists() and p.stat().st_size > 0
+    assert "H1 ASTRE" in chemins["tableau_csv"].read_text(encoding="utf-8-sig").splitlines()[0]

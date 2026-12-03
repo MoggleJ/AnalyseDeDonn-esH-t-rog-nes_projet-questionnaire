@@ -8,7 +8,7 @@ d'importance) de l'hypothèse au score de sa filière.
 Ainsi chaque score est ramené entre 0 % et 100 % (data scaling), ce qui rend
 ASTRE (somme des coeffs = 18) et IPS (somme = 14) comparables.
 """
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 import json
 from pathlib import Path
 
@@ -52,6 +52,15 @@ def charger_config(chemin: str | Path) -> tuple[list[str], dict, list[Hypothese]
     if inconnues:
         raise ValueError(f"Filières inconnues dans les hypothèses : {inconnues}")
     return filieres, config["questions"], hypotheses
+
+
+def avec_di(hypotheses: list[Hypothese], di: dict[str, float]) -> list[Hypothese]:
+    """Copie des hypothèses avec des D.I imposés (fractions entre 0 et 1).
+
+    Sert à la vue interactive : on fait varier les D.I sans toucher à la config.
+    Les hypothèses absentes de `di` gardent leur D.I calculé depuis les coeffs.
+    """
+    return [replace(h, di=float(di.get(h.id, h.di))) for h in hypotheses]
 
 
 def scorer(individus: dict[str, dict[str, list[str]]],

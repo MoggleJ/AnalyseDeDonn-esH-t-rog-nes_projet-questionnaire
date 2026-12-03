@@ -3,6 +3,11 @@
 Fiabilité de la prédiction = score de la filière gagnante / somme des scores.
     ex. ASTRE = 45 %, IPS = 15 %  ->  ASTRE avec 45 / (45 + 15) = 75 % de fiabilité.
 Aucun score -> « Indéterminé » ; égalité -> « Égalité » (50 %).
+
+Tableau de scores : pour chaque individu et chaque hypothèse, les points
+gagnés (= D.I de l'hypothèse si elle est vérifiée, 0 sinon). Les points sont
+signés comme sur le graphique : négatifs vers la 1re filière (ASTRE, en bas),
+positifs vers la 2e (IPS, en haut). Le bilan est la somme de ces points.
 """
 import csv
 import json
@@ -59,6 +64,47 @@ def calculer(resultats: list[dict], filieres: list[str], hypotheses) -> dict:
         "hypotheses": frequence,
         "individus": individus,
     }
+
+
+def signe(filiere: str, filieres: list[str]) -> int:
+    """-1 pour la 1re filière (bas du graphique), +1 pour les autres (haut)."""
+    return -1 if filiere == filieres[0] else 1
+
+
+def tableau_scores(indicateurs: dict) -> list[dict]:
+    """Une ligne par individu : points signés obtenus pour chaque hypothèse."""
+    filieres = indicateurs["filieres"]
+    hyps = indicateurs["hypotheses"]
+    lignes = []
+    for i in indicateurs["individus"]:
+        verifiees = set(i["hypotheses_verifiees"])
+        points = {h["id"]: (signe(h["filiere"], filieres) * h["di"] if h["id"] in verifiees else 0.0)
+                  for h in hyps}
+        bilan = sum(signe(f, filieres) * i[f"score_{f}"] for f in filieres)
+        lignes.append({
+            "id": i["id"],
+            "points": points,
+            **{f"score_{f}": i[f"score_{f}"] for f in filieres},
+            "bilan": round(bilan, 1),
+            "prediction": i["prediction"],
+            "fiabilite": i["fiabilite"],
+        })
+    return lignes
+
+
+def exporter_tableau_scores(indicateurs: dict, chemin_csv: Path) -> None:
+    filieres = indicateurs["filieres"]
+    hyps = indicateurs["hypotheses"]
+    with open(chemin_csv, "w", newline="", encoding="utf-8-sig") as f:
+        w = csv.writer(f, delimiter=";")
+        w.writerow(["id",
+                    *[f"{h['id']} {h['filiere']} (D.I {h['di']} %)" for h in hyps],
+                    *[f"score_{x} (%)" for x in filieres],
+                    f"bilan ({filieres[-1]} + / {filieres[0]} -)", "prediction", "fiabilite (%)"])
+        for l in tableau_scores(indicateurs):
+            w.writerow([l["id"], *[l["points"][h["id"]] for h in hyps],
+                        *[l[f"score_{x}"] for x in filieres], l["bilan"],
+                        l["prediction"], l["fiabilite"]])
 
 
 def exporter(indicateurs: dict, dossier: Path) -> None:
