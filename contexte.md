@@ -19,6 +19,8 @@ Livrable visuel attendu : un **diagramme en bâtons divergent**, un bâton par i
 - A choisi « le langage le plus adapté et simple pour la visualisation » : **Python** (pandas + matplotlib).
 - **Par défaut, il n'y a pas de données** : c'est l'utilisateur qui fournit un CSV, exporté d'un Google Form (une ligne par individu, une colonne par question, les en-têtes sont les intitulés des questions).
 - Un vrai fichier de réponses existe dans le dossier parent (`../data_Questionnaire 3A (réponses).xlsx - Réponses au formulaire 1.csv`). L'utilisateur a **refusé** que l'agent le lise lors de la première session. Ne pas l'ouvrir sans son accord explicite. Le projet n'a été testé que sur des données fictives.
+- **Ne jamais committer de vraies réponses** : le dépôt GitHub est probablement public. Un fichier `Questionnaire 3A.csv` s'est déjà retrouvé dans `repo/`. Il a été exclu du commit, puis supprimé par l'utilisateur. Toujours ajouter les fichiers à committer un par un (pas de `git add -A`) et vérifier `git status` avant chaque commit.
+- Souhaite que l'option `--interactif` soit **mise en avant** dans le README : c'est le mode d'utilisation recommandé.
 
 ## Hypothèses (source : tableau fourni par l'utilisateur)
 
@@ -44,22 +46,49 @@ Livrable visuel attendu : un **diagramme en bâtons divergent**, un bâton par i
 
 Ces règles ont été proposées par l'agent et n'ont pas été contestées par l'utilisateur, mais elles n'ont pas non plus été explicitement validées.
 
+**Tableau de scores** (`indicateurs.tableau_scores`) : une ligne par individu et une colonne par hypothèse. La valeur est le D.I gagné si l'hypothèse est vérifiée, 0 sinon. Les points sont **signés comme le graphique** : la 1re filière de `filieres` (ASTRE) est négative, en bas ; les autres sont positives, en haut. Le **bilan** est la somme des points (négatif = penche vers ASTRE). Ce sens des signes dépend de l'ordre de `filieres` dans la config.
+
 ## Architecture
 
 ```
-main.py                  orchestre les 5 étapes (CLI : python main.py <fichier> [-o sortie] [-c config])
+main.py                  orchestre les 5 étapes
+                         CLI : python main.py <fichier> [-o sortie] [-c config] [-i|--interactif] [--port 8000]
 config/hypotheses.json   hypothèses + repérage des colonnes (modifiable sans toucher au code)
 schema/questionnaire.xsd modèle XML commun
 src/texte.py             normalisation (accents, apostrophes) + découpage des réponses multiples
 src/corpus.py            étape 1 : lecture CSV / JSON / Excel
 src/modele.py            étape 2 : CSV -> XML (questions utiles seulement) + validation XSD (lxml, optionnelle)
-src/moteur.py            étape 3 : vérification des hypothèses, scores
-src/indicateurs.py       étape 4 : prédiction, fiabilité, stats -> indicateurs.json, predictions.csv
-src/visualisation.py     étape 5 : visualisation.png + tableau_de_bord.html (autonome, image en base64)
+src/moteur.py            étape 3 : vérification des hypothèses, scores ; avec_di() = copie des hypothèses avec D.I imposés
+src/indicateurs.py       étape 4 : prédiction, fiabilité, stats, tableau de scores signé
+                         -> indicateurs.json, predictions.csv, tableau_scores.csv
+src/visualisation.py     étape 5 : tracer() (graphique), tracer_tableau_scores(), generer_sorties() (PNG + tableau CSV/PNG),
+                         tableau_de_bord() (HTML autonome, images en base64)
+src/interactif.py        vue interactive : serveur HTTP local (bibliothèque standard) + Session
+src/interactif.html      page de la vue interactive (HTML/JS vanilla, aucune dépendance externe)
 tools/generer_exemple.py génère data/exemple_reponses.csv (données fictives, graine fixe)
-tests/test_chaine.py     21 tests pytest
-output/                  généré, ignoré par git
+tests/test_chaine.py     24 tests pytest
+output/                  généré, ignoré par git (output/versions/ = versions enregistrées depuis la vue interactive)
 ```
+
+`main.executer()` renvoie `(indicateurs, individus)`. Avec `--interactif`, les individus déjà lus sont réutilisés pour la vue interactive : le fichier n'est pas relu.
+
+## Vue interactive (`--interactif` / `-i`)
+
+- Serveur `http.server` **mono-thread**, lié à `127.0.0.1` (port 8000 par défaut). Il est mono-thread volontairement, car matplotlib ne supporte pas le tracé en parallèle.
+- Routes :
+  - `GET /` : la page ;
+  - `GET /api/etat` : hypothèses et D.I de la config ;
+  - `POST /api/calculer {di}` : aperçu en PNG base64 à 100 dpi, répartition et tableau ;
+  - `POST /api/enregistrer {di, nom}`.
+- Les D.I circulent **en pourcentage** entre la page et le serveur, et sont convertis en fractions dans `Session.calculer()`. Les erreurs sont renvoyées à la page en JSON (code 500) au lieu d'arrêter le serveur.
+- Le PNG affiché est produit par la **même fonction `visualisation.tracer()`** que la chaîne normale. Il ne faut pas créer de tracé séparé côté JS.
+- Comparaison A/B :
+  - A est la référence (au départ, les D.I de la config) ;
+  - B est la version en cours, que les curseurs modifient ;
+  - « Figer B comme référence A » remplace A par B ;
+  - la page liste aussi les individus dont la prédiction change, et propose « Ramener à 100 % » pour rééchelonner les D.I d'une filière.
+- « Enregistrer » écrit `output/versions/<AAAA-MM-JJ_HHMMSS>_<nom>/` (nom nettoyé, 40 caractères au maximum). Le dossier contient `visualisation.png`, `tableau_scores.csv/.png`, `indicateurs.json`, `predictions.csv` et `di.json`. Les fichiers sont produits en 150 dpi.
+- La config `config/hypotheses.json` n'est **jamais** modifiée par la vue interactive.
 
 ## Points délicats déjà traités
 
@@ -85,11 +114,15 @@ output/                  généré, ignoré par git
 python -m pytest                          # tests
 python tools/generer_exemple.py 20        # données fictives
 python main.py data/exemple_reponses.csv  # chaîne complète -> output/
+python main.py data/exemple_reponses.csv -i   # chaîne + vue interactive (http://127.0.0.1:8000)
 ```
+
+Pour tester la vue interactive sans navigateur : `interactif.lancer(session, port, ouvrir=False)`, puis appeler les routes `/api/...` avec `urllib`.
 
 ## Pistes ouvertes
 
 - Faire tourner la chaîne sur le vrai CSV, avec l'accord de l'utilisateur, et vérifier le repérage des colonnes.
 - Faire valider les règles de fiabilité et les extensions des hypothèses.
 - Au-delà d'environ 40 individus, les étiquettes du graphique deviennent difficiles à lire : envisager un tri par score ou un découpage en plusieurs graphiques.
-- Le tableau de bord HTML est statique (pas de survol ni de filtres) : il pourrait devenir interactif si l'enseignant l'attend.
+- Le tableau de bord HTML (`output/tableau_de_bord.html`) reste statique. L'exploration interactive passe par `--interactif`, qui nécessite que Python tourne : on ne peut pas l'ouvrir comme un simple fichier.
+- La vue interactive n'a pas de test automatisé pour les routes HTTP ni pour la page JS. Seuls `avec_di`, `tableau_scores` et `generer_sorties` sont testés.
