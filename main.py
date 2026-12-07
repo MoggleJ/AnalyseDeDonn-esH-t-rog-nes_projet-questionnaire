@@ -1,5 +1,7 @@
 """Chaîne de traitement complète : python main.py <fichier_reponses.csv> [-o dossier_sortie]
                                    [--interactif [--port 8000]]
+                                   python main.py --interactif   (sans fichier : on le charge
+                                                                  depuis la page)
 
   1. Corpus         : lecture de la source (CSV, JSON, Excel)
   2. Modèle         : restructuration en XML commun + validation XSD
@@ -8,8 +10,9 @@
   5. Visualisation  : diagramme en bâtons (PNG) + tableau de scores (CSV + PNG)
                       + tableau de bord (HTML)
 
---interactif : ouvre ensuite une vue dans le navigateur pour faire varier les D.I,
-comparer deux versions et enregistrer de nouveaux PNG (voir src/interactif.py).
+--interactif : ouvre ensuite une vue dans le navigateur pour faire varier les D.I
+(camemberts qui restent à 100 %), charger un autre fichier de réponses, comparer deux
+versions et enregistrer de nouveaux PNG (voir src/interactif.py).
 """
 import argparse
 import sys
@@ -57,15 +60,21 @@ if __name__ == "__main__":
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")  # accents corrects dans la console Windows
     p =argparse.ArgumentParser(description="Prédiction de filière ASTRE / IPS à partir du questionnaire")
-    p.add_argument("source", type=Path, help="fichier de réponses (CSV, JSON ou Excel)")
+    p.add_argument("source", type=Path, nargs="?",
+                   help="fichier de réponses (CSV, JSON ou Excel) ; facultatif avec --interactif")
     p.add_argument("-o", "--sortie", type=Path, default=RACINE / "output")
     p.add_argument("-c", "--config", type=Path, default=RACINE / "config" / "hypotheses.json")
     p.add_argument("-i", "--interactif", action="store_true",
                    help="ouvrir la vue interactive (variation des D.I, comparaison A/B)")
     p.add_argument("--port", type=int, default=8000, help="port de la vue interactive")
     args = p.parse_args()
-    _, individus = executer(args.source, args.sortie, args.config)
+    if args.source is None and not args.interactif:
+        p.error("indiquez un fichier de réponses, ou lancez --interactif pour le charger depuis la page")
+    individus, nom_source = {}, "aucun fichier"
+    if args.source is not None:
+        _, individus = executer(args.source, args.sortie, args.config)
+        nom_source = args.source.name
     if args.interactif:
-        filieres, _, hypotheses = moteur.charger_config(args.config)
+        filieres, questions, hypotheses = moteur.charger_config(args.config)
         interactif.lancer(interactif.Session(individus, filieres, hypotheses, args.sortie,
-                                             args.source.name), args.port)
+                                             nom_source, questions), args.port)

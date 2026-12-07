@@ -1,12 +1,15 @@
 """Vue interactive : faire varier les D.I et comparer deux versions en temps réel.
 
 Petit serveur web local (bibliothèque standard uniquement). La page envoie les
-D.I choisis avec les curseurs, le serveur relance le moteur Python sur les
+D.I choisis sur les camemberts (un par filière, toujours à 100 %), le serveur relance le moteur Python sur les
 individus déjà lus (étapes 3 et 4), puis redessine le PNG avec la même fonction
 que la chaîne normale (étape 5). Le PNG affiché est donc identique à celui que
 produit `python main.py`.
 
     python main.py reponses.csv --interactif      -> http://127.0.0.1:8000
+    python main.py --interactif                    -> page vide, CSV chargé depuis la page
+
+Bouton « Charger un fichier CSV… » : POST /api/charger, voir Session.charger().
 
 Bouton « Enregistrer » : écrit dans output/versions/<date>_<nom>/
     visualisation.png, tableau_scores.csv, tableau_scores.png,
@@ -16,27 +19,63 @@ import base64
 import io
 import json
 import re
+import tempfile
 import webbrowser
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
-from . import indicateurs, moteur, visualisation
+from urllib.parse import unquote
+
+from . import corpus, indicateurs, modele, moteur, visualisation
 
 PAGE = Path(__file__).with_name("interactif.html")
 DPI_APERCU = 100  # aperçu en direct plus léger ; l'enregistrement est en 150 dpi
+TAILLE_MAX = 20 * 1024 * 1024  # fichier de réponses envoyé depuis la page : 20 Mo au plus
 
 
 class Session:
     """Données chargées une seule fois : seuls les D.I changent d'un calcul à l'autre."""
 
     def __init__(self, individus: dict, filieres: list[str], hypotheses: list, sortie: Path,
-                 source: str):
+                 source: str, questions: dict | None = None):
         self.individus = individus
         self.filieres = filieres
         self.hypotheses = hypotheses
         self.sortie = sortie
         self.source = source
+        self.questions = questions  # nécessaire pour charger un nouveau fichier depuis la page
+
+    def charger(self, nom: str, contenu: bytes) -> dict:
+        """Remplace le corpus par un fichier envoyé depuis la page (CSV, JSON ou Excel).
+
+        Refait les étapes 1 et 2 (lecture, XML commun validé par le XSD). Le fichier
+        reçu n'est écrit que dans un dossier temporaire, supprimé aussitôt après lecture :
+        les vraies réponses ne restent pas sur le disque. Seul output/corpus.xml est
+        réécrit, comme avec la chaîne normale.
+        """
+        if self.questions is None:
+            raise ValueError("Session créée sans les questions de la config")
+        nom = Path(nom or "reponses.csv").name
+        if Path(nom).suffix.lower() not in corpus.LECTEURS:
+            raise ValueError(f"Format non pris en charge : {nom} "
+                             f"(attendus : {', '.join(corpus.LECTEURS)})")
+        if not contenu:
+            raise ValueError("Fichier vide")
+        with tempfile.TemporaryDirectory() as dossier:
+            chemin = Path(dossier) / nom
+            chemin.write_bytes(contenu)
+            df = corpus.charger(chemin)
+        self.sortie.mkdir(parents=True, exist_ok=True)
+        chemin_xml = self.sortie / "corpus.xml"
+        modele.construire_xml(df, self.questions, nom).write(
+            chemin_xml, encoding="utf-8", xml_declaration=True)
+        modele.valider(chemin_xml)
+        individus = modele.lire_xml(chemin_xml)
+        if not individus:
+            raise ValueError("Aucune réponse dans le fichier")
+        self.individus, self.source = individus, nom
+        return self.etat()
 
     def calculer(self, di_pourcent: dict[str, float] | None) -> dict:
         di = {k: float(v) / 100 for k, v in (di_pourcent or {}).items()}
@@ -55,6 +94,8 @@ class Session:
         }
 
     def apercu(self, di_pourcent: dict) -> dict:
+        if not self.individus:
+            raise ValueError("Aucune donnée : chargez d'abord un fichier de réponses")
         ind = self.calculer(di_pourcent)
         tampon = io.BytesIO()
         visualisation.tracer(ind, tampon, dpi=DPI_APERCU)
@@ -67,6 +108,8 @@ class Session:
         }
 
     def enregistrer(self, di_pourcent: dict, nom: str) -> dict:
+        if not self.individus:
+            raise ValueError("Aucune donnée : chargez d'abord un fichier de réponses")
         ind = self.calculer(di_pourcent)
         propre = re.sub(r"[^A-Za-z0-9_-]+", "_", nom or "").strip("_")[:40] or "version"
         dossier = self.sortie / "versions" / f"{datetime.now():%Y-%m-%d_%H%M%S}_{propre}"
@@ -104,6 +147,12 @@ def _gestionnaire(session: Session):
         def do_POST(self):
             try:
                 taille = int(self.headers.get("Content-Length", 0))
+                if self.path == "/api/charger":
+                    if taille > TAILLE_MAX:
+                        raise ValueError(f"Fichier trop lourd (plus de {TAILLE_MAX // 2**20} Mo)")
+                    nom = unquote(self.headers.get("X-Nom-Fichier", "reponses.csv"))
+                    self._json(session.charger(nom, self.rfile.read(taille)))
+                    return
                 donnees = json.loads(self.rfile.read(taille) or b"{}")
                 if self.path == "/api/calculer":
                     self._json(session.apercu(donnees.get("di", {})))

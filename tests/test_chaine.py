@@ -6,7 +6,8 @@ from src.indicateurs import EGALITE, INDETERMINE, calculer, predire, tableau_sco
 from src.moteur import avec_di, charger_config, scorer
 from src.texte import decouper_valeurs
 
-CONFIG = Path(__file__).resolve().parent.parent / "config" / "hypotheses.json"
+RACINE = Path(__file__).resolve().parent.parent
+CONFIG = RACINE / "config" / "hypotheses.json"
 
 
 @pytest.fixture(scope="module")
@@ -100,3 +101,25 @@ def test_sorties_png_et_tableau(config, tmp_path):
     for p in chemins.values():
         assert p.exists() and p.stat().st_size > 0
     assert "H1 ASTRE" in chemins["tableau_csv"].read_text(encoding="utf-8-sig").splitlines()[0]
+
+
+def test_vue_interactive_charge_un_csv(tmp_path):
+    from src.interactif import Session
+    filieres, questions, hypotheses = charger_config(CONFIG)
+    session = Session({}, filieres, hypotheses, tmp_path, "aucun fichier", questions)
+    assert session.etat()["effectif"] == 0
+    with pytest.raises(ValueError):
+        session.apercu({})  # rien à calculer sans données
+
+    contenu = (RACINE / "data" / "exemple_reponses.csv").read_bytes()
+    etat = session.charger("exemple_reponses.csv", contenu)
+    assert etat["effectif"] == 15 and etat["source"] == "exemple_reponses.csv"
+    assert (tmp_path / "corpus.xml").exists()
+    assert session.apercu({})["repartition"]["IPS"]["effectif"] > 0
+    assert list(tmp_path.iterdir()) == [tmp_path / "corpus.xml"]  # le CSV reçu n'est pas conservé
+
+    with pytest.raises(ValueError):
+        session.charger("notes.pdf", b"x")
+    with pytest.raises(ValueError):
+        session.charger("mauvais.csv", b"a,b\n1,2\n")
+    assert session.etat()["effectif"] == 15  # un fichier refusé ne remplace pas les données

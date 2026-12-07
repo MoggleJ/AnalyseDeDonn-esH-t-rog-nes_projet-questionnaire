@@ -52,7 +52,8 @@ Ces règles ont été proposées par l'agent et n'ont pas été contestées par 
 
 ```
 main.py                  orchestre les 5 étapes
-                         CLI : python main.py <fichier> [-o sortie] [-c config] [-i|--interactif] [--port 8000]
+                         CLI : python main.py [<fichier>] [-o sortie] [-c config] [-i|--interactif] [--port 8000]
+                         (fichier facultatif avec -i : la page démarre vide et on charge le CSV depuis la page)
 config/hypotheses.json   hypothèses + repérage des colonnes (modifiable sans toucher au code)
 schema/questionnaire.xsd modèle XML commun
 src/texte.py             normalisation (accents, apostrophes) + découpage des réponses multiples
@@ -80,13 +81,16 @@ output/                  généré, ignoré par git (output/versions/ = versions
   - `GET /api/etat` : hypothèses et D.I de la config ;
   - `POST /api/calculer {di}` : aperçu en PNG base64 à 100 dpi, répartition et tableau ;
   - `POST /api/enregistrer {di, nom}`.
+  - `POST /api/charger` (octets du fichier, en-tête `X-Nom-Fichier`) : remplace le corpus.
 - Les D.I circulent **en pourcentage** entre la page et le serveur, et sont convertis en fractions dans `Session.calculer()`. Les erreurs sont renvoyées à la page en JSON (code 500) au lieu d'arrêter le serveur.
 - Le PNG affiché est produit par la **même fonction `visualisation.tracer()`** que la chaîne normale. Il ne faut pas créer de tracé séparé côté JS.
 - Comparaison A/B :
   - A est la référence (au départ, les D.I de la config) ;
-  - B est la version en cours, que les curseurs modifient ;
+  - B est la version en cours, que les camemberts modifient ;
   - « Figer B comme référence A » remplace A par B ;
-  - la page liste aussi les individus dont la prédiction change, et propose « Ramener à 100 % » pour rééchelonner les D.I d'une filière.
+  - la page liste aussi les individus dont la prédiction change.
+- **Camemberts** (demande de l'utilisatrice, à la place des curseurs) : un SVG par filière, les D.I d'une filière font **toujours 100 %**. Une poignée par frontière entre parts voisines (pas de poignée à midi) : glisser transfère le D.I entre les deux voisines. Une valeur tapée est prise sur les autres hypothèses de la filière au prorata. Il n'est donc plus possible de régler une filière à plus de 100 % (ex. « D.I ASTRE × 1,5 ») depuis la page.
+- **Chargement d'un CSV** : `POST /api/charger` (corps = octets du fichier, en-tête `X-Nom-Fichier` encodé URL, 20 Mo max) → `Session.charger()` refait les étapes 1-2 et remplace les individus. Le fichier reçu n'est écrit que dans un `TemporaryDirectory` (vraies réponses non conservées). Un fichier refusé ne remplace pas les données en place.
 - « Enregistrer » écrit `output/versions/<AAAA-MM-JJ_HHMMSS>_<nom>/` (nom nettoyé, 40 caractères au maximum). Le dossier contient `visualisation.png`, `tableau_scores.csv/.png`, `indicateurs.json`, `predictions.csv` et `di.json`. Les fichiers sont produits en 150 dpi.
 - La config `config/hypotheses.json` n'est **jamais** modifiée par la vue interactive.
 

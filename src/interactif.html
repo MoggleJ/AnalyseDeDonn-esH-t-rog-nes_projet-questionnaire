@@ -25,24 +25,40 @@
   aside.carte { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; }
   @media (max-width: 1000px) { aside.carte { position: static; max-height: none; } }
 
-  /* Curseurs */
+  /* Données */
+  .donnees { margin-bottom: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--bord); }
+  .donnees p { margin: 0 0 8px; font-size: .82rem; color: var(--gris); }
+  .donnees p b { color: var(--encre); }
+  .fichier { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .fichier input[type=file] { display: none; }
+
+  /* Camemberts des D.I */
   .groupe { margin-bottom: 18px; }
   .groupe-tete { display: flex; align-items: center; justify-content: space-between; gap: 8px;
                  border-bottom: 2px solid currentColor; padding-bottom: 4px; margin-bottom: 8px; }
   .groupe-tete.ASTRE { color: var(--astre-fonce); } .groupe-tete.IPS { color: var(--ips-fonce); }
   .groupe-tete strong { font-size: .95rem; }
-  .somme { font-size: .8rem; font-variant-numeric: tabular-nums; padding: 1px 6px; border-radius: 4px; }
-  .somme.hors { background: var(--alerte-clair); color: var(--alerte); }
-  .hyp { margin-bottom: 10px; }
-  .hyp-tete { display: flex; justify-content: space-between; gap: 8px; font-size: .82rem; }
-  .hyp-tete span:first-child { color: var(--encre); }
-  .hyp-tete .a { color: var(--gris); white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .hyp-ligne { display: flex; align-items: center; gap: 8px; }
-  .hyp-ligne input[type=range] { flex: 1; min-width: 0; }
-  .ASTRE input[type=range] { accent-color: var(--astre); } .IPS input[type=range] { accent-color: var(--ips); }
-  .hyp-ligne input[type=number] { width: 66px; font: inherit; padding: 2px 4px; text-align: right;
-                                  border: 1px solid var(--bord); border-radius: 4px; }
-  .hyp.modifiee .hyp-tete span:first-child { font-weight: 600; }
+  .somme { font-size: .8rem; font-variant-numeric: tabular-nums; padding: 1px 6px; border-radius: 4px;
+           background: #f0f0ee; color: var(--gris); }
+  .camembert { display: block; width: 200px; height: 200px; margin: 4px auto 10px; touch-action: none;
+               user-select: none; overflow: visible; }
+  .camembert .part { stroke: #fff; stroke-width: 1.5; }
+  .camembert .etiq { font: 600 11px system-ui, sans-serif; fill: #fff; text-anchor: middle;
+                     dominant-baseline: middle; pointer-events: none;
+                     paint-order: stroke; stroke: rgba(0,0,0,.35); stroke-width: 2px; }
+  .camembert .etiq.sombre { fill: var(--encre); stroke: none; }
+  .camembert .poignee { fill: #fff; stroke: var(--encre); stroke-width: 2; cursor: grab; }
+  .camembert .poignee:hover, .camembert .poignee:focus { stroke-width: 3; outline: none; }
+  .camembert.glisse .poignee { cursor: grabbing; }
+  .hyp { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 2px 8px; align-items: center;
+         margin-bottom: 7px; font-size: .82rem; }
+  .pastille-couleur { width: 12px; height: 12px; border-radius: 3px; }
+  .hyp .a { grid-column: 2 / 4; color: var(--gris); font-size: .75rem; font-variant-numeric: tabular-nums; }
+  .hyp-valeur { white-space: nowrap; }
+  .hyp-valeur input { width: 62px; font: inherit; padding: 2px 4px; text-align: right;
+                      border: 1px solid var(--bord); border-radius: 4px; }
+  .hyp.modifiee > span:nth-child(2) { font-weight: 600; }
+  .attente { color: var(--gris); padding: 30px 10px; text-align: center; }
   button { font: inherit; border: 1px solid var(--bord); background: #fff; border-radius: 6px;
            padding: 5px 10px; cursor: pointer; color: var(--encre); }
   button:hover { background: #f0f0ee; }
@@ -110,15 +126,26 @@
 
 <div class="mise-en-page">
   <aside class="carte">
+    <section class="donnees">
+      <h2>Données</h2>
+      <p id="donnees-info">Aucune donnée chargée.</p>
+      <div class="fichier">
+        <input type="file" id="fichier" accept=".csv,.txt,.json,.xlsx,.xls">
+        <button id="btn-fichier" class="principal">Charger un fichier CSV…</button>
+      </div>
+      <div class="statut" id="statut-fichier"></div>
+    </section>
     <h2>Degrés d'importance (D.I)</h2>
     <div id="curseurs"></div>
     <div class="actions">
       <button id="btn-figer" class="principal" title="La version B en cours devient la version A de référence">Figer B comme référence A</button>
       <button id="btn-reinit" title="Revenir aux D.I calculés depuis config/hypotheses.json">Réinitialiser</button>
-      <button id="btn-depuis-a" title="Recharger les D.I de la version A dans les curseurs">Reprendre A</button>
+      <button id="btn-depuis-a" title="Recharger les D.I de la version A dans les camemberts">Reprendre A</button>
     </div>
     <p class="aide">Chaque D.I est le nombre de points qu'une hypothèse vérifiée ajoute au score de sa filière.
-      Avec la config d'origine, la somme d'une filière vaut 100 %. « Ramener à 100 % » rééchelonne la filière en gardant les proportions.</p>
+      Faites glisser les poignées blanches d'un camembert (ou utilisez les flèches du clavier) : ce qu'une
+      hypothèse gagne est pris à sa voisine, et la filière reste toujours à 100 %. Une valeur tapée à la main
+      est prise sur les autres hypothèses de la filière, en gardant leurs proportions.</p>
   </aside>
 
   <main>
@@ -150,7 +177,7 @@
 const etat = {
   meta: null,          // /api/etat
   defaut: {},          // D.I de la config, en %
-  courant: {},         // D.I des curseurs (version B), en %
+  courant: {},         // D.I des camemberts (version B), en %
   A: null, B: null,    // { di, resultat }
   vueTableau: "B",
   requete: 0,
@@ -172,72 +199,198 @@ async function api(chemin, corps) {
 }
 function erreur(msg) { const e = $("#erreur"); e.textContent = msg || ""; e.hidden = !msg; }
 
-/* ---------- Curseurs ---------- */
+/* ---------- Camemberts des D.I ---------- */
+// Un camembert par filière : chaque part est le D.I d'une hypothèse et la filière fait
+// toujours 100 %. Une poignée sépare deux parts voisines : la faire glisser donne à l'une
+// ce qu'elle prend à l'autre. Une valeur tapée à la main est prise sur les autres hypothèses
+// de la filière, au prorata.
+const SVG = "http://www.w3.org/2000/svg";
+const CX = 100, CY = 100, R = 88;
+const TEINTES = {ASTRE: ["#f6a5a5", "#a32020"], IPS: ["#9cc6f5", "#14508f"]};
+
+const hypsDe = f => etat.meta.hypotheses.filter(h => h.filiere === f);
+const sommeFiliere = (di, f) => hypsDe(f).reduce((s, h) => s + Number(di[h.id]), 0);
+const arrondi = v => Math.round(v * 10) / 10;
+
+function melange(c1, c2, t) {
+  const n = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+  const [a, b] = [n(c1), n(c2)];
+  return "#" + a.map((x, i) => Math.round(x + (b[i] - x) * t).toString(16).padStart(2, "0")).join("");
+}
+function couleur(f, i, n) {
+  const [clair, fonce] = TEINTES[f] || ["#cccccc", "#444444"];
+  return melange(clair, fonce, n > 1 ? i / (n - 1) : 1);
+}
+// vrai si la couleur est claire (texte foncé lisible dessus)
+function clair(c) {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.55;
+}
+// pourcentage (0-100, depuis midi, sens horaire) -> point du cercle de rayon r
+function point(pct, r = R) {
+  const a = pct / 100 * 2 * Math.PI;
+  return [CX + r * Math.sin(a), CY - r * Math.cos(a)];
+}
+function cheminPart(debut, fin) {
+  if (fin - debut >= 99.999) {  // part unique : cercle complet
+    return `M ${CX} ${CY - R} A ${R} ${R} 0 1 1 ${CX - 0.01} ${CY - R} Z`;
+  }
+  const [x1, y1] = point(debut), [x2, y2] = point(fin);
+  return `M ${CX} ${CY} L ${x1} ${y1} A ${R} ${R} 0 ${fin - debut > 50 ? 1 : 0} 1 ${x2} ${y2} Z`;
+}
+
 function construireCurseurs() {
   const conteneur = $("#curseurs");
   conteneur.innerHTML = "";
   for (const f of etat.meta.filieres) {
+    const hyps = hypsDe(f);
     const g = document.createElement("div");
     g.className = `groupe ${f}`;
     g.innerHTML = `<div class="groupe-tete ${f}"><strong>${esc(f)}</strong>
-        <span class="somme" data-somme="${esc(f)}"></span>
-        <button class="petit" data-normaliser="${esc(f)}">Ramener à 100 %</button></div>`;
-    for (const h of etat.meta.hypotheses.filter(h => h.filiere === f)) {
+        <span class="somme" data-somme="${esc(f)}"></span></div>
+      <svg class="camembert" viewBox="0 0 200 200" data-filiere="${esc(f)}" role="group"
+           aria-label="Répartition des D.I ${esc(f)}"></svg>`;
+    hyps.forEach((h, i) => {
       const d = document.createElement("div");
       d.className = "hyp";
       d.dataset.id = h.id;
-      d.innerHTML = `<div class="hyp-tete"><span><b>${esc(h.id)}</b> ${esc(h.libelle)}</span>
-          <span class="a" data-a="${esc(h.id)}"></span></div>
-        <div class="hyp-ligne">
-          <input type="range" min="0" max="100" step="0.1" aria-label="D.I ${esc(h.id)}">
-          <input type="number" min="0" max="100" step="0.1" aria-label="D.I ${esc(h.id)} en %"> %
-        </div>`;
-      const [curseur, nombre] = d.querySelectorAll("input");
-      curseur.addEventListener("input", () => modifier(h.id, curseur.value));
-      nombre.addEventListener("change", () => modifier(h.id, nombre.value));
+      d.innerHTML = `<span class="pastille-couleur" style="background:${couleur(f, i, hyps.length)}"></span>
+        <span><b>${esc(h.id)}</b> ${esc(h.libelle)}</span>
+        <span class="hyp-valeur"><input type="number" min="0" max="100" step="0.1"
+          aria-label="D.I ${esc(h.id)} en %" ${hyps.length === 1 ? "disabled" : ""}> %</span>
+        <span class="a" data-a="${esc(h.id)}"></span>`;
+      d.querySelector("input").addEventListener("change", e => fixer(h.id, e.target.value));
       g.appendChild(d);
-    }
+    });
     conteneur.appendChild(g);
+    preparerGlisser(g.querySelector("svg"), f);
   }
-  conteneur.querySelectorAll("[data-normaliser]").forEach(b =>
-    b.addEventListener("click", () => normaliser(b.dataset.normaliser)));
+}
+
+function dessinerCamembert(svg, f) {
+  const hyps = hypsDe(f);
+  const actif = document.activeElement?.dataset?.frontiere;  // garder le focus clavier
+  svg.innerHTML = "";
+  let cumul = 0;
+  const frontieres = [];
+  hyps.forEach((h, i) => {
+    const v = Number(etat.courant[h.id]);
+    const part = document.createElementNS(SVG, "path");
+    part.setAttribute("class", "part");
+    part.setAttribute("d", v > 0 ? cheminPart(cumul, cumul + v) : "");
+    part.setAttribute("fill", couleur(f, i, hyps.length));
+    const titre = document.createElementNS(SVG, "title");
+    titre.textContent = `${h.id} : ${fmt(v)} %`;
+    part.appendChild(titre);
+    svg.appendChild(part);
+    if (v >= 6) {
+      const [x, y] = point(cumul + v / 2, R * 0.62);
+      const t = document.createElementNS(SVG, "text");
+      t.setAttribute("class", "etiq");
+      t.setAttribute("x", x); t.setAttribute("y", y);
+      t.textContent = v >= 12 ? `${h.id} ${Math.round(v)}%` : h.id;
+      if (clair(couleur(f, i, hyps.length))) t.classList.add("sombre");
+      svg.appendChild(t);
+    }
+    cumul += v;
+    if (i < hyps.length - 1) frontieres.push(cumul);
+  });
+  // une poignée entre chaque paire de parts voisines (la frontière de midi reste fixe)
+  frontieres.forEach((c, j) => {
+    const [x, y] = point(c);
+    const p = document.createElementNS(SVG, "circle");
+    p.setAttribute("class", "poignee");
+    p.setAttribute("cx", x); p.setAttribute("cy", y); p.setAttribute("r", 7);
+    p.setAttribute("tabindex", "0");
+    p.setAttribute("role", "slider");
+    p.setAttribute("aria-label", `Frontière ${hyps[j].id} / ${hyps[j + 1].id}`);
+    p.setAttribute("aria-valuetext", `${hyps[j].id} ${fmt(etat.courant[hyps[j].id])} %, ` +
+                                     `${hyps[j + 1].id} ${fmt(etat.courant[hyps[j + 1].id])} %`);
+    p.dataset.frontiere = `${f}:${j}`;
+    p.addEventListener("keydown", e => clavier(e, f, j));
+    svg.appendChild(p);
+    if (actif === p.dataset.frontiere) p.focus();
+  });
+}
+
+// Déplace la frontière j (entre les parts j et j+1) à la position pct (en %).
+function deplacerFrontiere(f, j, pct) {
+  const hyps = hypsDe(f);
+  const a = hyps[j].id, b = hyps[j + 1].id;
+  let avant = 0;
+  for (let k = 0; k < j; k++) avant += Number(etat.courant[hyps[k].id]);
+  const apres = avant + Number(etat.courant[a]) + Number(etat.courant[b]);
+  const actuel = avant + Number(etat.courant[a]);
+  // le passage par midi (99 % -> 0 %) ne doit pas faire sauter la poignée
+  const choix = [pct - 100, pct, pct + 100].reduce((m, x) => Math.abs(x - actuel) < Math.abs(m - actuel) ? x : m);
+  const c = Math.min(apres, Math.max(avant, arrondi(choix)));
+  etat.courant[a] = c - avant;
+  etat.courant[b] = apres - c;
+  afficherCurseurs();
+  planifier();
+}
+
+function preparerGlisser(svg, f) {
+  let j = null;
+  const pctDepuis = e => {
+    const m = svg.getScreenCTM().inverse();
+    const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(m);
+    const a = Math.atan2(pt.x - CX, -(pt.y - CY));  // 0 à midi, sens horaire
+    return ((a / (2 * Math.PI)) * 100 + 100) % 100;
+  };
+  svg.addEventListener("pointerdown", e => {
+    const cible = e.target.closest(".poignee");
+    if (!cible) return;
+    j = Number(cible.dataset.frontiere.split(":")[1]);
+    svg.setPointerCapture(e.pointerId);
+    svg.classList.add("glisse");
+    e.preventDefault();
+  });
+  svg.addEventListener("pointermove", e => { if (j !== null) deplacerFrontiere(f, j, pctDepuis(e)); });
+  const fin = () => { j = null; svg.classList.remove("glisse"); };
+  svg.addEventListener("pointerup", fin);
+  svg.addEventListener("pointercancel", fin);
+}
+
+function clavier(e, f, j) {
+  const pas = e.shiftKey ? 5 : 1;
+  const sens = {ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1}[e.key];
+  if (!sens) return;
+  e.preventDefault();
+  const hyps = hypsDe(f);
+  let c = 0;
+  for (let k = 0; k <= j; k++) c += Number(etat.courant[hyps[k].id]);
+  deplacerFrontiere(f, j, c + sens * pas);
+}
+
+// Valeur tapée : les autres hypothèses de la filière se partagent le reste au prorata.
+function fixer(id, valeur) {
+  const h = etat.meta.hypotheses.find(x => x.id === id);
+  const autres = hypsDe(h.filiere).filter(x => x.id !== id);
+  if (!autres.length) { etat.courant[id] = 100; afficherCurseurs(); return; }
+  const v = Math.min(100, Math.max(0, Number(String(valeur).replace(",", ".")) || 0));
+  const reste = 100 - v;
+  const somme = autres.reduce((s, x) => s + Number(etat.courant[x.id]), 0);
+  for (const x of autres) etat.courant[x.id] = somme > 0 ? etat.courant[x.id] * reste / somme : reste / autres.length;
+  etat.courant[id] = v;
+  afficherCurseurs();
+  planifier(0);
 }
 
 function afficherCurseurs() {
   for (const h of etat.meta.hypotheses) {
     const d = $(`.hyp[data-id="${h.id}"]`);
     const v = etat.courant[h.id];
-    const [curseur, nombre] = d.querySelectorAll("input");
-    if (document.activeElement !== nombre) nombre.value = Math.round(v * 10) / 10;
-    curseur.value = v;
+    const nombre = d.querySelector("input");
+    if (document.activeElement !== nombre) nombre.value = arrondi(v);
     const ref = etat.A ? etat.A.di[h.id] : etat.defaut[h.id];
-    d.classList.toggle("modifiee", Math.abs(v - ref) > 1e-9);
+    d.classList.toggle("modifiee", Math.abs(v - ref) > 0.05);
     $(`[data-a="${h.id}"]`).textContent = etat.A ? `A : ${fmt(etat.A.di[h.id])} %` : "";
   }
   for (const f of etat.meta.filieres) {
-    const s = sommeFiliere(etat.courant, f);
-    const el = $(`[data-somme="${f}"]`);
-    el.textContent = `Σ ${fmt(s)} %`;
-    el.classList.toggle("hors", Math.abs(s - 100) > 0.05);
+    $(`[data-somme="${f}"]`).textContent = `Σ ${fmt(sommeFiliere(etat.courant, f))} %`;
+    dessinerCamembert($(`svg[data-filiere="${f}"]`), f);
   }
-}
-
-const sommeFiliere = (di, f) => etat.meta.hypotheses.filter(h => h.filiere === f)
-                                   .reduce((s, h) => s + Number(di[h.id]), 0);
-
-function modifier(id, valeur) {
-  const v = Math.min(100, Math.max(0, Number(valeur) || 0));
-  etat.courant[id] = v;
-  afficherCurseurs();
-  planifier();
-}
-
-function normaliser(f) {
-  const s = sommeFiliere(etat.courant, f);
-  const hyps = etat.meta.hypotheses.filter(h => h.filiere === f);
-  for (const h of hyps) etat.courant[h.id] = s > 0 ? etat.courant[h.id] * 100 / s : 100 / hyps.length;
-  afficherCurseurs();
-  planifier(0);
 }
 
 /* ---------- Calcul ---------- */
@@ -248,6 +401,7 @@ function planifier(delai = 180) {
 }
 
 async function calculerB() {
+  if (!etat.meta.effectif) return;
   const numero = ++etat.requete;
   const di = {...etat.courant};
   try {
@@ -289,8 +443,12 @@ function tuiles(v, autre) {
 function rendreVersion(nom) {
   const v = etat[nom], autre = nom === "B" ? etat.A : null;
   const el = $(`#version-${nom}`);
-  if (!v) { el.innerHTML = ""; return; }
-  const titre = nom === "A" ? "Référence (figée)" : "En cours (curseurs)";
+  if (!v) {
+    el.innerHTML = etat.meta && !etat.meta.effectif && nom === "B"
+      ? `<div class="attente">Aucune donnée : chargez un fichier de réponses (CSV) avec le bouton « Charger un fichier CSV… ».</div>` : "";
+    return;
+  }
+  const titre = nom === "A" ? "Référence (figée)" : "En cours (camemberts)";
   const champNom = el.querySelector("input")?.value ?? (nom === "A" ? "reference" : "variante");
   const statut = el.querySelector(".statut")?.outerHTML ?? `<div class="statut"></div>`;
   el.innerHTML = `
@@ -386,19 +544,59 @@ document.querySelectorAll(".onglets button").forEach(b => b.addEventListener("cl
   rendreTableau();
 }));
 
+/* ---------- Données ---------- */
+function afficherSource() {
+  const m = etat.meta;
+  $("#donnees-info").innerHTML = m.effectif
+    ? `Fichier : <b>${esc(m.source)}</b> · <b>${m.effectif}</b> individus`
+    : "Aucune donnée chargée.";
+  $("#sous-titre").textContent = m.effectif
+    ? `${m.source} · ${m.effectif} individus · faites varier les D.I : la version B se recalcule en direct, la version A sert de référence.`
+    : "Aucune donnée : chargez un fichier de réponses pour commencer.";
+}
+
+// Recalcule A (avec ses D.I) et B (D.I en cours) après un changement de données.
+async function toutRecalculer() {
+  etat.B = null;
+  if (!etat.meta.effectif) { etat.A = null; rendre(); return; }
+  await calculerB();
+  if (!etat.A) etat.A = {di: {...etat.B.di}, resultat: etat.B.resultat};
+  else etat.A = {di: etat.A.di, resultat: await api("/api/calculer", {di: etat.A.di})};
+  rendre();
+}
+
+$("#btn-fichier").addEventListener("click", () => $("#fichier").click());
+$("#fichier").addEventListener("change", async e => {
+  const f = e.target.files[0];
+  e.target.value = "";
+  if (!f) return;
+  const statut = $("#statut-fichier");
+  statut.className = "statut"; statut.textContent = `Lecture de ${f.name}…`;
+  try {
+    const rep = await fetch("/api/charger", {method: "POST", body: f,
+      headers: {"X-Nom-Fichier": encodeURIComponent(f.name)}});
+    const json = await rep.json();
+    if (!rep.ok || json.erreur) throw new Error(json.erreur || rep.statusText);
+    etat.meta = json;
+    afficherSource();
+    statut.className = "statut ok"; statut.textContent = `${f.name} chargé : ${json.effectif} individus.`;
+    erreur("");
+    await toutRecalculer();
+  } catch (err) {
+    statut.className = "statut ko"; statut.textContent = "Échec : " + err.message;
+  }
+});
+
 /* ---------- Démarrage ---------- */
 (async () => {
   try {
     etat.meta = await api("/api/etat");
-    $("#sous-titre").textContent = `${etat.meta.source} · ${etat.meta.effectif} individus · ` +
-      `faites varier les D.I : la version B se recalcule en direct, la version A sert de référence.`;
+    afficherSource();
     for (const h of etat.meta.hypotheses) etat.defaut[h.id] = h.di;
     etat.courant = {...etat.defaut};
     construireCurseurs();
     afficherCurseurs();
-    await calculerB();
-    etat.A = {di: {...etat.B.di}, resultat: etat.B.resultat};  // au départ A = config d'origine
-    rendre();
+    await toutRecalculer();  // au départ A = config d'origine
   } catch (e) { erreur("Impossible de joindre le serveur : " + e.message); }
 })();
 </script>
