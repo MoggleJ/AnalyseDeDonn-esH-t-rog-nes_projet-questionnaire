@@ -42,7 +42,7 @@ Livrable visuel attendu : un **diagramme en bâtons divergent**, un bâton par i
 - Score d'une filière = somme des D.I des hypothèses vérifiées, compris entre 0 et 100 %.
 - Prédiction = filière qui a le score le plus haut.
 - Fiabilité = score gagnant / (score ASTRE + score IPS).
-- Aucune hypothèse vérifiée → « Indéterminé » (étiquette « ? ») ; scores égaux → « Égalité » (étiquette « 50/50 »).
+- Aucune hypothèse vérifiée → IPS par défaut (`PAR_DEFAUT` dans `src/indicateurs.py`), fiabilité 0 % (étiquette « 0% IPS ») ; la catégorie « Indéterminé » reste dans la répartition mais vaut toujours 0 ; scores égaux → « Égalité » (étiquette « 50/50 »).
 
 Ces règles ont été proposées par l'agent et n'ont pas été contestées par l'utilisateur, mais elles n'ont pas non plus été explicitement validées.
 

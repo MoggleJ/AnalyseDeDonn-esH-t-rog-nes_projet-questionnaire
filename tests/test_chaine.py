@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from src.indicateurs import EGALITE, INDETERMINE, calculer, predire, tableau_scores
+from src.indicateurs import EGALITE, PAR_DEFAUT, calculer, predire, tableau_scores
 from src.moteur import avec_di, charger_config, scorer
 from src.texte import decouper_valeurs
 
@@ -67,7 +67,8 @@ def test_scores_et_prediction(config):
 
 
 def test_cas_limites():
-    assert predire({"ASTRE": 0, "IPS": 0}) == (INDETERMINE, 0.0)
+    assert PAR_DEFAUT == "IPS"
+    assert predire({"ASTRE": 0, "IPS": 0}) == ("IPS", 0.0)  # aucune hypothèse vérifiée
     assert predire({"ASTRE": 0.3, "IPS": 0.3})[0] == EGALITE
 
 
@@ -90,7 +91,7 @@ def test_tableau_scores_points_signes(config):
     assert l1["points"]["H2"] == 0.0
     assert l1["bilan"] == pytest.approx(35.7 - 27.8, abs=0.1)
     assert all(v == 0.0 for v in l2["points"].values())
-    assert l2["prediction"] == INDETERMINE
+    assert l2["prediction"] == "IPS" and l2["fiabilite"] == 0.0
 
 
 def test_sorties_png_et_tableau(config, tmp_path):
