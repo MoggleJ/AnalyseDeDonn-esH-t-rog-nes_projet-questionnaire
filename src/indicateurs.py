@@ -2,7 +2,8 @@
 
 Fiabilité de la prédiction = score de la filière gagnante / somme des scores.
     ex. ASTRE = 45 %, IPS = 15 %  ->  ASTRE avec 45 / (45 + 15) = 75 % de fiabilité.
-Aucune hypothèse vérifiée -> IPS par défaut, avec 0 % de fiabilité ; égalité -> « Égalité » (50 %).
+Aucune hypothèse vérifiée -> IPS par défaut, avec 0 % de fiabilité.
+Scores égaux -> IPS aussi, avec 50 % de fiabilité (pas de résultat « 50/50 »).
 
 Tableau de scores : pour chaque individu et chaque hypothèse, les points
 gagnés (= D.I de l'hypothèse si elle est vérifiée, 0 sinon). Les points sont
@@ -16,7 +17,7 @@ from statistics import mean
 
 INDETERMINE = "Indéterminé"
 EGALITE = "Égalité"
-PAR_DEFAUT = "IPS"  # filière donnée à un individu qui ne vérifie aucune hypothèse
+PAR_DEFAUT = "IPS"  # filière donnée sans hypothèse vérifiée, ou en cas d'égalité des scores
 
 
 def predire(scores: dict[str, float]) -> tuple[str, float]:
@@ -25,7 +26,7 @@ def predire(scores: dict[str, float]) -> tuple[str, float]:
         return PAR_DEFAUT, 0.0
     tries = sorted(scores.items(), key=lambda kv: kv[1], reverse=True)
     if len(tries) > 1 and abs(tries[0][1] - tries[1][1]) < 1e-9:
-        return EGALITE, tries[0][1] / total
+        return PAR_DEFAUT, tries[0][1] / total
     return tries[0][0], tries[0][1] / total
 
 

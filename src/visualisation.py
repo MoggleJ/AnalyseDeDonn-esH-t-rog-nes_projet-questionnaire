@@ -180,7 +180,6 @@ def tableau_de_bord(indicateurs: dict, chemin_png: Path, chemin_html: Path) -> N
             ("Individus", str(indicateurs["effectif_total"])),
             ("Prédits ASTRE", f'{rep["ASTRE"]["effectif"]} ({rep["ASTRE"]["pourcentage"]} %)'),
             ("Prédits IPS", f'{rep["IPS"]["effectif"]} ({rep["IPS"]["pourcentage"]} %)'),
-            ("Égalité / indéterminé", str(rep[EGALITE]["effectif"] + rep[INDETERMINE]["effectif"])),
             ("Fiabilité moyenne", f"{fiab} %" if fiab is not None else "—"),
         ])
 

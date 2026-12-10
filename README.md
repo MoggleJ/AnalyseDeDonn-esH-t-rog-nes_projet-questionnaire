@@ -68,7 +68,7 @@ Pour tester sans vraies données : `python tools/generer_exemple.py 20`, puis `p
 - **Score d'une filière** = somme des D.I des hypothèses vérifiées → entre 0 % et 100 %. Les deux filières sont ainsi comparables malgré des totaux de coeffs différents (data scaling).
 - **Prédiction** = filière au score le plus haut. **Fiabilité** = score gagnant / (score ASTRE + score IPS).
   Exemple : ASTRE 45 %, IPS 15 % → « 75% ASTRE ».
-- Aucune hypothèse vérifiée → IPS par défaut, avec 0 % de fiabilité (étiquette « 0% IPS ») ; scores égaux → « 50/50 ».
+- Aucune hypothèse vérifiée → IPS par défaut, avec 0 % de fiabilité (étiquette « 0% IPS ») ; scores égaux → IPS aussi, avec 50 % de fiabilité (pas de « 50/50 »).
 
 ## Lire le graphique
 

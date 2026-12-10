@@ -434,8 +434,6 @@ function tuiles(v, autre) {
   return `<div class="tuiles">
     <div class="tuile"><span>Prédits ASTRE</span><strong>${r.ASTRE.effectif}</strong>${delta("ASTRE")}</div>
     <div class="tuile"><span>Prédits IPS</span><strong>${r.IPS.effectif}</strong>${delta("IPS")}</div>
-    <div class="tuile"><span>Égalité</span><strong>${r["Égalité"].effectif}</strong>${delta("Égalité")}</div>
-    <div class="tuile"><span>Indéterminé</span><strong>${r["Indéterminé"].effectif}</strong>${delta("Indéterminé")}</div>
     <div class="tuile"><span>Fiabilité moy.</span><strong>${fiab == null ? "—" : fmt(fiab) + " %"}</strong>${delta(null, "fiabilite_moyenne")}</div>
   </div>`;
 }

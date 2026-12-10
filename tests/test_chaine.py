@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from src.indicateurs import EGALITE, PAR_DEFAUT, calculer, predire, tableau_scores
+from src.indicateurs import PAR_DEFAUT, calculer, predire, tableau_scores
 from src.moteur import avec_di, charger_config, scorer
 from src.texte import decouper_valeurs
 
@@ -69,7 +69,7 @@ def test_scores_et_prediction(config):
 def test_cas_limites():
     assert PAR_DEFAUT == "IPS"
     assert predire({"ASTRE": 0, "IPS": 0}) == ("IPS", 0.0)  # aucune hypothèse vérifiée
-    assert predire({"ASTRE": 0.3, "IPS": 0.3})[0] == EGALITE
+    assert predire({"ASTRE": 0.3, "IPS": 0.3}) == ("IPS", 0.5)  # égalité -> IPS
 
 
 def test_avec_di_modifie_les_scores_sans_toucher_a_la_config(config):

@@ -44,7 +44,7 @@ def ligne(nom, r, ref=None):
         p0, p = predictions(ref), predictions(r)
         k = sum(p[i] != p0[i] for i in p0)
         chg = f" | changent : {k:>3} ({100 * k / n:.1f} %)"
-    print(f"{nom:<34} | ASTRE {pct('ASTRE')} | IPS {pct('IPS')} | 50/50 {pct('Égalité')} "
+    print(f"{nom:<34} | ASTRE {pct('ASTRE')} | IPS {pct('IPS')} "
           f"| fiabilité moy. {r['fiabilite_moyenne']} %{chg}")
 
 
@@ -60,7 +60,9 @@ def main():
     sans = sum(1 for i in base["individus"] if not i["hypotheses_verifiees"])
     for h in base["hypotheses"]:
         print(f"  {h['id']} {h['filiere']:<5} D.I {h['di']:>5} % -> vérifiée par {h['effectif']:>3} ({h['pourcentage']} %)")
-    print(f"  aucune hypothèse vérifiée : {sans} (classés IPS par défaut)\n")
+    egaux = sum(1 for i in base["individus"] if i["hypotheses_verifiees"] and i["fiabilite"] == 50.0)
+    print(f"  aucune hypothèse vérifiée : {sans} (classés IPS par défaut)")
+    print(f"  scores ASTRE = IPS        : {egaux} (classés IPS)\n")
 
     print("Réglages des D.I :")
     ids = [h.id for h in hyps]

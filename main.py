@@ -70,8 +70,8 @@ def executer(source: Path, sortie: Path, config: Path) -> tuple[dict, dict]:
     visualisation.tableau_de_bord(ind, chemins["visualisation"], sortie / "tableau_de_bord.html")
 
     rep = ind["repartition"]
-    print(f"\nRésultat : ASTRE {rep['ASTRE']['effectif']} | IPS {rep['IPS']['effectif']} | "
-          f"égalité {rep['Égalité']['effectif']} | indéterminé {rep['Indéterminé']['effectif']}")
+    print(f"\nRésultat : ASTRE {rep['ASTRE']['effectif']} | IPS {rep['IPS']['effectif']} "
+          f"(égalités et aucune hypothèse vérifiée comptées IPS)")
     print(f"Fichiers produits dans : {sortie}")
     return ind, individus
 
