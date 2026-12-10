@@ -67,8 +67,8 @@ src/visualisation.py     étape 5 : tracer() (graphique), tracer_tableau_scores(
 src/interactif.py        vue interactive : serveur HTTP local (bibliothèque standard) + Session
 src/interactif.html      page de la vue interactive (HTML/JS vanilla, aucune dépendance externe)
 tools/generer_exemple.py génère data/exemple_reponses.csv (données fictives, graine fixe)
-tests/test_chaine.py     24 tests pytest
-output/                  généré, ignoré par git (output/versions/ = versions enregistrées depuis la vue interactive)
+tests/test_chaine.py     28 tests pytest
+indicateurs/             généré, ignoré par git (indicateurs/versions/ = versions enregistrées depuis la vue interactive)
 ```
 
 `main.executer()` renvoie `(indicateurs, individus)`. Avec `--interactif`, les individus déjà lus sont réutilisés pour la vue interactive : le fichier n'est pas relu.
@@ -91,7 +91,7 @@ output/                  généré, ignoré par git (output/versions/ = versions
   - la page liste aussi les individus dont la prédiction change.
 - **Camemberts** (demande de l'utilisatrice, à la place des curseurs) : un SVG par filière, les D.I d'une filière font **toujours 100 %**. Une poignée par frontière entre parts voisines (pas de poignée à midi) : glisser transfère le D.I entre les deux voisines. Une valeur tapée est prise sur les autres hypothèses de la filière au prorata. Il n'est donc plus possible de régler une filière à plus de 100 % (ex. « D.I ASTRE × 1,5 ») depuis la page.
 - **Chargement d'un CSV** : `POST /api/charger` (corps = octets du fichier, en-tête `X-Nom-Fichier` encodé URL, 20 Mo max) → `Session.charger()` refait les étapes 1-2 et remplace les individus. Le fichier reçu n'est écrit que dans un `TemporaryDirectory` (vraies réponses non conservées). Un fichier refusé ne remplace pas les données en place.
-- « Enregistrer » écrit `output/versions/<AAAA-MM-JJ_HHMMSS>_<nom>/` (nom nettoyé, 40 caractères au maximum). Le dossier contient `visualisation.png`, `tableau_scores.csv/.png`, `indicateurs.json`, `predictions.csv` et `di.json`. Les fichiers sont produits en 150 dpi.
+- « Enregistrer » écrit `indicateurs/versions/<AAAA-MM-JJ_HHMMSS>_<nom>/` (nom nettoyé, 40 caractères au maximum). Le dossier contient `visualisation.png`, `tableau_scores.csv/.png`, `indicateurs.json`, `predictions.csv` et `di.json`. Les fichiers sont produits en 150 dpi.
 - La config `config/hypotheses.json` n'est **jamais** modifiée par la vue interactive.
 
 ## Points délicats déjà traités
@@ -117,16 +117,17 @@ output/                  généré, ignoré par git (output/versions/ = versions
 ```bash
 python -m pytest                          # tests
 python tools/generer_exemple.py 20        # données fictives
-python main.py data/exemple_reponses.csv  # chaîne complète -> output/
+python main.py                            # chaîne complète sur le fichier de data/ -> indicateurs/
+python main.py data/exemple_reponses.csv  # idem, fichier imposé
 python main.py data/exemple_reponses.csv -i   # chaîne + vue interactive (http://127.0.0.1:8000)
 ```
 
-Pour tester la vue interactive sans navigateur : `interactif.lancer(session, port, ouvrir=False)`, puis appeler les routes `/api/...` avec `urllib`.
+Aucun navigateur n'est nécessaire pour la chaîne (matplotlib en Agg). La vue interactive marche dans n'importe quel navigateur ; `--sans-navigateur` n'en ouvre aucun et affiche l'adresse, et si le port est pris le suivant est utilisé. Pour tester la vue interactive sans navigateur : `interactif.lancer(session, port, ouvrir=False)`, puis appeler les routes `/api/...` avec `urllib`.
 
 ## Pistes ouvertes
 
 - Faire tourner la chaîne sur le vrai CSV, avec l'accord de l'utilisateur, et vérifier le repérage des colonnes.
 - Faire valider les règles de fiabilité et les extensions des hypothèses.
 - Au-delà d'environ 40 individus, les étiquettes du graphique deviennent difficiles à lire : envisager un tri par score ou un découpage en plusieurs graphiques.
-- Le tableau de bord HTML (`output/tableau_de_bord.html`) reste statique. L'exploration interactive passe par `--interactif`, qui nécessite que Python tourne : on ne peut pas l'ouvrir comme un simple fichier.
+- Le tableau de bord HTML (`indicateurs/tableau_de_bord.html`) reste statique. L'exploration interactive passe par `--interactif`, qui nécessite que Python tourne : on ne peut pas l'ouvrir comme un simple fichier.
 - La vue interactive n'a pas de test automatisé pour les routes HTTP ni pour la page JS. Seuls `avec_di`, `tableau_scores` et `generer_sorties` sont testés.

@@ -123,3 +123,47 @@ def test_vue_interactive_charge_un_csv(tmp_path):
     with pytest.raises(ValueError):
         session.charger("mauvais.csv", b"a,b\n1,2\n")
     assert session.etat()["effectif"] == 15  # un fichier refusé ne remplace pas les données
+
+
+def test_source_par_defaut_prise_dans_data(tmp_path):
+    import os
+    from main import trouver_source
+    assert trouver_source(tmp_path / "absent") is None
+    assert trouver_source(tmp_path) is None
+    (tmp_path / "notes.pdf").write_bytes(b"x")
+    (tmp_path / "~$reponses.xlsx").write_bytes(b"x")  # fichier verrou d'Excel ignoré
+    exemple = tmp_path / "exemple_reponses.csv"
+    exemple.write_text("a\n")
+    assert trouver_source(tmp_path) == exemple
+    vrai = tmp_path / "reponses.csv"
+    vrai.write_text("a\n")
+    os.utime(vrai, (1, 1))  # plus ancien que l'exemple, mais un vrai fichier passe avant
+    assert trouver_source(tmp_path) == vrai
+
+
+def test_chaine_ecrit_les_png_dans_indicateurs(tmp_path):
+    import subprocess
+    import sys
+    sortie = tmp_path / "indicateurs"
+    r = subprocess.run([sys.executable, str(RACINE / "main.py"), str(RACINE / "data" / "exemple_reponses.csv"),
+                        "-o", str(sortie)], capture_output=True, text=True, encoding="utf-8",
+                       env={**__import__("os").environ, "BROWSER": ""})
+    assert r.returncode == 0, r.stderr
+    for nom in ("visualisation.png", "tableau_scores.png", "tableau_scores.csv",
+                "indicateurs.json", "predictions.csv", "tableau_de_bord.html"):
+        assert (sortie / nom).stat().st_size > 0
+
+
+def test_vue_interactive_prend_le_port_suivant_si_occupe(tmp_path):
+    import socket
+    from src.interactif import Session, _ouvrir_serveur
+    filieres, questions, hypotheses = charger_config(CONFIG)
+    session = Session({}, filieres, hypotheses, tmp_path, "aucun fichier", questions)
+    occupe = _ouvrir_serveur(session, 0)  # port 0 : le système en choisit un libre
+    try:
+        port = occupe.server_port
+        autre = _ouvrir_serveur(session, port)
+        assert autre.server_port != port
+        autre.server_close()
+    finally:
+        occupe.server_close()

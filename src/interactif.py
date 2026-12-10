@@ -11,7 +11,7 @@ produit `python main.py`.
 
 Bouton « Charger un fichier CSV… » : POST /api/charger, voir Session.charger().
 
-Bouton « Enregistrer » : écrit dans output/versions/<date>_<nom>/
+Bouton « Enregistrer » : écrit dans indicateurs/versions/<date>_<nom>/
     visualisation.png, tableau_scores.csv, tableau_scores.png,
     indicateurs.json, predictions.csv, di.json
 """
@@ -51,7 +51,7 @@ class Session:
 
         Refait les étapes 1 et 2 (lecture, XML commun validé par le XSD). Le fichier
         reçu n'est écrit que dans un dossier temporaire, supprimé aussitôt après lecture :
-        les vraies réponses ne restent pas sur le disque. Seul output/corpus.xml est
+        les vraies réponses ne restent pas sur le disque. Seul indicateurs/corpus.xml est
         réécrit, comme avec la chaîne normale.
         """
         if self.questions is None:
@@ -169,13 +169,29 @@ def _gestionnaire(session: Session):
     return Gestionnaire
 
 
+def _ouvrir_serveur(session: Session, port: int, essais: int = 10) -> HTTPServer:
+    """Serveur sur le port demandé, ou sur le suivant libre s'il est déjà pris."""
+    for p in range(port, port + essais):
+        try:
+            return HTTPServer(("127.0.0.1", p), _gestionnaire(session))
+        except OSError:
+            continue
+    raise OSError(f"Aucun port libre entre {port} et {port + essais - 1} (option --port)")
+
+
 def lancer(session: Session, port: int = 8000, ouvrir: bool = True) -> None:
     # Serveur mono-thread : matplotlib n'est pas prévu pour dessiner en parallèle.
-    serveur = HTTPServer(("127.0.0.1", port), _gestionnaire(session))
-    url = f"http://127.0.0.1:{port}/"
+    serveur = _ouvrir_serveur(session, port)
+    url = f"http://127.0.0.1:{serveur.server_port}/"
     print(f"\nVue interactive : {url}  (Ctrl+C pour arrêter)")
+    ouvert = False
     if ouvrir:
-        webbrowser.open(url)
+        try:  # navigateur par défaut du système, quel qu'il soit
+            ouvert = webbrowser.open(url)
+        except Exception:
+            ouvert = False
+    if not ouvert:
+        print("Ouvrez cette adresse dans n'importe quel navigateur (Firefox, Edge, Chrome…).")
     try:
         serveur.serve_forever()
     except KeyboardInterrupt:
