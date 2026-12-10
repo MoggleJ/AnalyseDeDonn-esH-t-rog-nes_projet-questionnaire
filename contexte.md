@@ -66,8 +66,9 @@ src/visualisation.py     étape 5 : tracer() (graphique), tracer_tableau_scores(
                          tableau_de_bord() (HTML autonome, images en base64)
 src/interactif.py        vue interactive : serveur HTTP local (bibliothèque standard) + Session
 src/interactif.html      page de la vue interactive (HTML/JS vanilla, aucune dépendance externe)
+tools/analyse_di.py      fait varier les D.I sur un fichier de réponses (totaux seulement)
 tools/generer_exemple.py génère data/exemple_reponses.csv (données fictives, graine fixe)
-tests/test_chaine.py     28 tests pytest
+tests/test_chaine.py     29 tests pytest
 indicateurs/             généré, ignoré par git (indicateurs/versions/ = versions enregistrées depuis la vue interactive)
 ```
 

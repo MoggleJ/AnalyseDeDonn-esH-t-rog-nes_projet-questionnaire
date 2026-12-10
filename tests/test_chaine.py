@@ -168,3 +168,13 @@ def test_vue_interactive_prend_le_port_suivant_si_occupe(tmp_path):
         autre.server_close()
     finally:
         occupe.server_close()
+
+
+def test_analyse_di_sur_un_fichier():
+    import subprocess
+    import sys
+    r = subprocess.run([sys.executable, str(RACINE / "tools" / "analyse_di.py"),
+                        str(RACINE / "data" / "exemple_reponses.csv")],
+                       capture_output=True, text=True, encoding="utf-8")
+    assert r.returncode == 0, r.stderr
+    assert "Tous les D.I égaux" in r.stdout and "Sans H8" in r.stdout

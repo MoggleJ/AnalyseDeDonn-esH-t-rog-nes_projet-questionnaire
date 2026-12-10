@@ -47,6 +47,7 @@ Il est produit avec **chaque** PNG (chaîne normale et versions enregistrées) :
 Une ligne par individu, une colonne par hypothèse : la valeur est le D.I gagné si l'hypothèse est vérifiée, `·` / 0 sinon. Les points sont **signés comme le graphique** : négatifs vers ASTRE (en bas), positifs vers IPS (en haut). Le **bilan** est la somme des points : s'il est négatif, l'individu penche vers ASTRE.
 
 Formats d'entrée acceptés : CSV (séparateur détecté automatiquement), JSON, Excel.
+Faire varier les D.I sur un fichier de réponses (totaux seulement, rien d'individuel) : `python tools/analyse_di.py` (fichier de `data/`) ou `python tools/analyse_di.py reponses.csv`.
 Pour tester sans vraies données : `python tools/generer_exemple.py 20`, puis `python main.py data/exemple_reponses.csv`.
 
 ## Chaîne de traitement
