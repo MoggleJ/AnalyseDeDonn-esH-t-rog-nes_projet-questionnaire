@@ -19,7 +19,7 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import Patch
 from matplotlib.ticker import FuncFormatter
 
-from .indicateurs import EGALITE, INDETERMINE, exporter_tableau_scores, tableau_scores
+from .indicateurs import exporter_tableau_scores, tableau_scores
 
 HAUT, BAS = "IPS", "ASTRE"
 COULEURS = {"IPS": "#257de0", "ASTRE": "#ec4647"}
@@ -27,10 +27,7 @@ ENCRE, ENCRE_SECONDAIRE, GRILLE = "#1f1f1f", "#6b6b6b", "#e6e6e6"
 
 
 def _etiquette(ind: dict) -> str:
-    if ind["prediction"] == INDETERMINE:
-        return "?"
-    if ind["prediction"] == EGALITE:
-        return "50/50"
+    # égalité ou aucune hypothèse vérifiée : la prédiction est IPS (voir indicateurs.predire)
     return f"{ind['fiabilite']:.0f}% {ind['prediction']}"
 
 
